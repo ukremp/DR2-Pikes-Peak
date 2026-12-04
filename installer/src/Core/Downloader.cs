@@ -16,19 +16,6 @@ namespace PikesPeak
     {
         readonly HttpClient client;
 
-        static Downloader()
-        {
-            // TLS 1.3 may be missing on older systems; TLS 1.2 alone is enough.
-            try
-            {
-                ServicePointManager.SecurityProtocol = (SecurityProtocolType)12288 | SecurityProtocolType.Tls12;
-            }
-            catch (NotSupportedException)
-            {
-                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-            }
-        }
-
         public Downloader(HttpMessageHandler handler)
         {
             client = new HttpClient(handler);
