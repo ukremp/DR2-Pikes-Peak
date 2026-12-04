@@ -1,0 +1,8 @@
+# Exact fictional strings the drive-path rule skips (test fixtures only).
+# A drive path is allowed only when the whole path equals one of these lines;
+# a longer path that merely starts with one is still flagged.
+# Private strings and every other rule still apply to files containing them.
+D:\SteamLibrary
+D:\\SteamLibrary
+E:\Игры\Steam Library
+E:\\Игры\\Steam Library

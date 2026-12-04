@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "app": {
+    "version": "1.2.3",
+    "url": "https://example.test/app.exe",
+    "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "mod": {
+    "version": "0.9.1",
+    "package_url": "https://example.test/pikes-0.9.1.zip",
+    "package_sha256": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "stage_sha256": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+    "frontend_sha256": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+    "disk_bytes": 6000000000,
+    "minutes": 20
+  },
+  "python": [
+    {"name": "python-3.12.10-embed-amd64.zip", "url": "https://example.test/python.zip",
+     "sha256": "1111111111111111111111111111111111111111111111111111111111111111", "kind": "python"},
+    {"name": "numpy-2.3.5-cp312-win_amd64.whl", "url": "https://example.test/numpy.whl",
+     "sha256": "2222222222222222222222222222222222222222222222222222222222222222", "kind": "wheel"}
+  ],
+  "dr2": {
+    "app_id": 690790,
+    "exe_sha256": ["3333333333333333333333333333333333333333333333333333333333333333"]
+  },
+  "dr1": {"app_id": 310560},
+  "plugin_sha256": [
+    "4444444444444444444444444444444444444444444444444444444444444444",
+    "5555555555555555555555555555555555555555555555555555555555555555"
+  ]
+}

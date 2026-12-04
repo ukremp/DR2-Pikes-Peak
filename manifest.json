@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "app": {
+    "version": "1.0.0",
+    "url": "https://github.com/ukremp/DR2-Pikes-Peak/releases/download/v1.0.0/PikesPeakInstaller.exe",
+    "sha256": "79D6869D2DBADEDF42FD169993BB34C6286B5748A603F6AC76685BE038E6E136"
+  },
+  "mod": {
+    "version": "1.0.0",
+    "package_url": "https://github.com/ukremp/DR2-Pikes-Peak/releases/download/v1.0.0/pikes-peak-1.0.0.zip",
+    "package_sha256": "9F9830ED56464BA44AE3C84684BB285A110E563493E4E11134CFB48494087C05",
+    "stage_sha256": "5416A1033359FE10BA34748AE4D38C209079255D1C43EA4CA9321BE9BD9DE3C8",
+    "frontend_sha256": "BB59FF785813E5EBE0DC019F3AB1D31054A5AAC9300EBECD2CAFE8DF33803CB8",
+    "disk_bytes": 13539136925,
+    "minutes": 30
+  },
+  "python": [
+    {
+      "name": "python-3.12.10-embed-amd64.zip",
+      "url": "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip",
+      "sha256": "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3",
+      "kind": "python"
+    },
+    {
+      "name": "numpy-2.3.5-cp312-cp312-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/2d/57/8aeaf160312f7f489dea47ab61e430b5cb051f59a98ae68b7133ce8fa06a/numpy-2.3.5-cp312-cp312-win_amd64.whl",
+      "sha256": "86945f2ee6d10cdfd67bcb4069c1662dd711f7e2a4343db5cecec06b87cf31aa",
+      "kind": "wheel"
+    },
+    {
+      "name": "pillow-13.0.0-cp312-cp312-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/ff/cd/73a79ecdc822076002eb24b5e1e4a530b0bb5310fcb6d239abbec877110b/pillow-13.0.0-cp312-cp312-win_amd64.whl",
+      "sha256": "ff3fe9eb621fbb9db4c4be33ab946f6bac5f98ab50ca8d3260503653656c961b",
+      "kind": "wheel"
+    },
+    {
+      "name": "cryptography-50.0.2-cp311-abi3-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/9a/4f/adfc442765721292fff86d314ce385d3249d22db42295c0dd057727b60f3/cryptography-50.0.2-cp311-abi3-win_amd64.whl",
+      "sha256": "7afa5a6602a9f29af1f3a2965f831bae7c9d5d597b7cbb716d41ab3b7d89879c",
+      "kind": "wheel"
+    },
+    {
+      "name": "cffi-2.1.1-cp312-cp312-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/d9/79/615cc094e2fb508cade7de88d3b4f6c4ec2bab695c97bce9153dc65aadf5/cffi-2.1.1-cp312-cp312-win_amd64.whl",
+      "sha256": "f53e442b08449d42821fa4a4fba000095af9f62742a500f978a9f557ec44339a",
+      "kind": "wheel"
+    },
+    {
+      "name": "pycparser-3.12-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl",
+      "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+      "kind": "wheel"
+    }
+  ],
+  "dr2": {
+    "app_id": 690790,
+    "exe_sha256": [
+      "C119F509FC315D8168AA7AAA5D0A1EE8E3570C7220BD6CBB2D337D6725D73442"
+    ]
+  },
+  "dr1": {
+    "app_id": 310560
+  },
+  "plugin_sha256": [
+    "0BE44BA0DC66A52F160D205A4709DB63BB65681BC9C1D057F1A3CA2435FB46D6"
+  ]
+}

@@ -1,0 +1,399 @@
+[
+ {
+  "out": "art_dr1/pikes_peak.fmt77.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/pikes_peak.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 77
+  },
+  "sha256": "9334625430D43702F1BFBF29077DA0164B1DAA4D3D928460BBD5946BEC5039EF"
+ },
+ {
+  "out": "art_dr1/pikes_peak_2.fmt77.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/pikes_peak_2.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 77
+  },
+  "sha256": "A8C12C449FAEEDE52A89944F6578235E6AB050E8D3B34F93B24193263D835410"
+ },
+ {
+  "out": "art_dr1/pikes_peak_hist.fmt77.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/pikes_peak_hist.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 77
+  },
+  "sha256": "9334625430D43702F1BFBF29077DA0164B1DAA4D3D928460BBD5946BEC5039EF"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_0_day_alt_dry.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_0_day_alt_dry.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "C71A6D0BACB7D93B418A38EDBA8F1B75A018D2DF55EE12DE273EB94DB2DFF38B"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_0_day_dry.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_0_day_dry.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "B806BEC374FFA436E498409DFEF0E960D6A2E15329C30A4075FA0E8C594B556E"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_0_wet_heavy_rain.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_0_wet_heavy_rain.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "496D50DCBF794EE128407DB66FC48878716CEA2BB2B16F0CF21C1C5BDD5BF4F4"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_0_wet_wet.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_0_wet_wet.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "0B19AC9F3112C2F41F6B152E72CA8F463453B3252A1985A6ECDB221C340969A3"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_2_day_alt_dry.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_2_day_alt_dry.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "4817DD59215AE5892B7A1D8DF98A1887BD7A3483FC6AD88CF9CD37D09F5AACF4"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_2_day_dry.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_2_day_dry.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "F9D933994AFB8B238D63D5B2DCC8A6EC1117CF914A78F1F847170368D21AEEA7"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_2_wet_heavy_rain.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_2_wet_heavy_rain.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "1987FB148C2D9869D554C64DB3BEF4298986ED3B3BC6DE42F30FB18B2219E932"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_2_wet_wet.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_2_wet_wet.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "5D6D2ECD5CAA9B0DE5979F72B0E818BFD11AEC93D516A06F88DA04534399ED12"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_4_day_alt_dry.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_4_day_alt_dry.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "2E758FA6195347A3647046DC05C9C813C9A7CCB464C0F47F5B143B88E5AE3FB4"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_4_day_dry.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_4_day_dry.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "3CAA1C9CD86A23F87D97E9A7472D910968C0B026BD83769672C21EAB36F7208D"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_4_wet_heavy_rain.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_4_wet_heavy_rain.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "E8FEECDEB5F56222E451DE0268FC94BA6F8BB6EB10D0A0F8231512ADB32316AC"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_4_wet_wet.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_4_wet_wet.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "9300E4FFAF0ACF111AB82D9216A226A73BE78D9FACFEFCA3EB11E483B100903C"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_6_day_alt_dry.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_6_day_alt_dry.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "EF93F81D170EB185571403AF4692E2B9334B343D3E74D57BA63313EF5066AD77"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_6_day_dry.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_6_day_dry.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "BD186412A35E1055EAC377DAD911FAFF7E45D6052BF4168C5EFB95199E76C4FB"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_6_wet_heavy_rain.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_6_wet_heavy_rain.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "0823620B66D3AE683D968663FFE798CB14D457414E34899580F02F0EB4E288F6"
+ },
+ {
+  "out": "art_dr1/ri_pikes_peak_route_6_wet_wet.fmt71.png",
+  "game": "dr1",
+  "source": "game.bin",
+  "entry": "frontend/ts/ri_pikes_peak_route_6_wet_wet.tpk",
+  "method": "tpk_png",
+  "params": {
+   "dxgi": 71
+  },
+  "sha256": "943A64042F8C31C404895FFF49FEF3568703ADF04898D9605C9DD61C4C9CDE2A"
+ },
+ {
+  "out": "art_dr2/DR2_events_bg_t2_groupb_4wd_masters.png",
+  "game": "dr2",
+  "source": "game/game_1.dat",
+  "entry": "frontend/bundles/b_nonpersistent.pssg",
+  "method": "texture_png",
+  "params": {
+   "texture": "events_bg_t2_groupb_4wd_masters",
+   "dxgi": 98
+  },
+  "sha256": "91192F9C8B32F0CE533AB5D4BD21B833A46891CCA40BB664C745069A3C58595E"
+ },
+ {
+  "out": "art_dr2/tile_hillclimb.png",
+  "game": "dr2",
+  "source": "game/game_1.dat",
+  "entry": "frontend/bundles/b_nonpersistent.pssg",
+  "method": "texture_png",
+  "params": {
+   "texture": "events_bg_t2_groupb_4wd_masters",
+   "dxgi": 98,
+   "crop": [
+    0,
+    30,
+    560,
+    302
+   ]
+  },
+  "sha256": "B466F34DA96437A2511C29DB88CC306EF8BD9FDFE9EF44BEBB33F341951AC9AB"
+ },
+ {
+  "out": "cache/dr1_tracksplit.pssg",
+  "game": "dr1",
+  "source": "tracks/locations/usa/pikes_peak/tracksplit.pssg",
+  "entry": null,
+  "method": "copy",
+  "params": {
+   "gunzip": true
+  },
+  "sha256": "66DC7EB42B050985D6E96719927DB1290412BA457FBB18CB3172B0D89EFB241E"
+ },
+ {
+  "out": "cache/dr2_shaderpack.pssg",
+  "game": "dr2",
+  "source": "game/game_1.dat",
+  "entry": "shaderpack/dx11/shaderpack.pssg",
+  "method": "exe_nefs",
+  "params": {},
+  "sha256": "74295CD848DACB3A5B37DEC970DF44403C8A040593144AAC99E7A48FD13C77B4"
+ },
+ {
+  "out": "cache/dr2_tracksplit.pssg",
+  "game": "dr2",
+  "source": "locations/usa__usa_rally_01.nefs",
+  "entry": "tracks/locations/usa/usa_rally_01/tracksplit.pssg",
+  "method": "nefs",
+  "params": {},
+  "sha256": "F00872A3E45E1665DEE107F15CA00623264150AB2658F018075352A689841993"
+ },
+ {
+  "out": "work/dr2files/game.dat__frontend__streamed_textures__loading__usa_rally_01_route_2.tpk",
+  "game": "dr2",
+  "source": "game/game.dat",
+  "entry": "frontend/streamed_textures/loading/usa_rally_01_route_2.tpk",
+  "method": "exe_nefs",
+  "params": {},
+  "sha256": "BEFAF297871FB55AF035F0D216F2EEDA439CD50E5279D342BB723A6C5DBE0D7F"
+ },
+ {
+  "out": "work/dr2files/game.dat__frontend__streamed_textures__loading__usa_rally_01_route_2_spline.tpk",
+  "game": "dr2",
+  "source": "game/game.dat",
+  "entry": "frontend/streamed_textures/loading/usa_rally_01_route_2_spline.tpk",
+  "method": "exe_nefs",
+  "params": {},
+  "sha256": "1313EC81258AB2904D5CD70774DA6D619B90E65DC818C4A61580438361171BA5"
+ },
+ {
+  "out": "work/dr2files/game.dat__frontend__streamed_textures__splines__usa_rally_01_route_2_sa.tpk",
+  "game": "dr2",
+  "source": "game/game.dat",
+  "entry": "frontend/streamed_textures/splines/usa_rally_01_route_2_sa.tpk",
+  "method": "exe_nefs",
+  "params": {},
+  "sha256": "48A95926DD644D878174A0DFE4135AA834190ED330FFC70F632E15ED70FA6420"
+ },
+ {
+  "out": "work/dr2files/game_1.dat__catalogues__base.ctpk",
+  "game": "dr2",
+  "source": "game/game_1.dat",
+  "entry": "catalogues/base.ctpk",
+  "method": "exe_nefs",
+  "params": {},
+  "sha256": "587B77616E7886B3A467A3689C8748F59244A3FAF0C01CCEBC6FC9B72BCFEE7A"
+ },
+ {
+  "out": "work/dr2files/game_1.dat__frontend__bundles__b_locations_nonpersistent_patch.pssg",
+  "game": "dr2",
+  "source": "game/game_1.dat",
+  "entry": "frontend/bundles/b_locations_nonpersistent_patch.pssg",
+  "method": "exe_nefs",
+  "params": {},
+  "sha256": "66C24F47232BD6419E54645D7C5597BDF36308FCDFB68A1C230AC2CF6C8117FB"
+ },
+ {
+  "out": "work/dr2files/game_1.dat__frontend__bundles__b_locations_persistent_patch.pssg",
+  "game": "dr2",
+  "source": "game/game_1.dat",
+  "entry": "frontend/bundles/b_locations_persistent_patch.pssg",
+  "method": "exe_nefs",
+  "params": {},
+  "sha256": "529D3893A79ACDF6F8C4D8026DF8CE281402F3034C33C82F424F7C7F1E745956"
+ },
+ {
+  "out": "work/dr2files/game_1.dat__frontend__bundles__b_nonpersistent.pssg",
+  "game": "dr2",
+  "source": "game/game_1.dat",
+  "entry": "frontend/bundles/b_nonpersistent.pssg",
+  "method": "exe_nefs",
+  "params": {},
+  "sha256": "F2217F1474988427ED4C58CF7564C18F4BED8548B14CF42C5EC7A90A611700D8"
+ },
+ {
+  "out": "work/grass_crowd/arg/ground_cover.pssg",
+  "game": "dr2",
+  "source": "locations/south_america__argentina_rally_01.nefs",
+  "entry": "tracks/locations/south_america/argentina_rally_01/ground_cover.pssg",
+  "method": "nefs",
+  "params": {},
+  "sha256": "A9B5A223DAB7BDC23E5E673441797A74D71F0BEFB436F09A6164EB26E1161052"
+ },
+ {
+  "out": "work/grass_crowd/arg/ground_cover.xml",
+  "game": "dr2",
+  "source": "locations/south_america__argentina_rally_01.nefs",
+  "entry": "tracks/locations/south_america/argentina_rally_01/ground_cover.xml",
+  "method": "nefs",
+  "params": {},
+  "sha256": "72CB7A4B6EDBCF9B2CAF38C320C9F05C7F8E0C7628941AEFAE47F2B011275CF8"
+ },
+ {
+  "out": "work/grass_crowd/arg/ground_cover_config.xml",
+  "game": "dr2",
+  "source": "locations/south_america__argentina_rally_01.nefs",
+  "entry": "tracks/locations/south_america/argentina_rally_01/ground_cover_config.xml",
+  "method": "nefs",
+  "params": {},
+  "sha256": "1D233AC323C6C3EB4722FF62AF25E103375E7DDE856C26F79B3600AEC02F3F45"
+ },
+ {
+  "out": "work/grass_crowd/dr2/crowds_references.xml",
+  "game": "dr2",
+  "source": "locations/usa__usa_rally_01.nefs",
+  "entry": "tracks/locations/usa/usa_rally_01/crowds_references.xml",
+  "method": "nefs",
+  "params": {},
+  "sha256": "76E18D673C881C6073D24DE1B409FA693F78304315F804135D73F42BAF77EBBC"
+ },
+ {
+  "out": "work/live_system/flow.bin",
+  "game": "dr2",
+  "source": "game/game_1.dat",
+  "entry": "system/flow.bin",
+  "method": "exe_nefs",
+  "params": {},
+  "sha256": "B7F7C19ECDC2725A7127810DB1479EFC4839E59AA39D4C65541F66779E08CAEE",
+  "verify": false
+ },
+ {
+  "out": "work/live_system/screens.bin",
+  "game": "dr2",
+  "source": "game/game_1.dat",
+  "entry": "system/screens.bin",
+  "method": "exe_nefs",
+  "params": {},
+  "sha256": "F64E167A69E6AC7BF21B8774D8EC4496EFA3E168794A1375EAF3928AA7B5E65F",
+  "verify": false
+ },
+ {
+  "out": "work/live_system/states.bin",
+  "game": "dr2",
+  "source": "game/game_1.dat",
+  "entry": "system/states.bin",
+  "method": "exe_nefs",
+  "params": {},
+  "sha256": "5EB2282D7D1AD9763C8D5A38F61ED9D023F757083E03750F9CC17A480B22B4D1",
+  "verify": false
+ }
+]

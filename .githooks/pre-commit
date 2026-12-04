@@ -1,0 +1,13 @@
+#!/bin/sh
+# Privacy lint: blocks the commit on any finding. Python comes from $PIKES_PY,
+# else from the first line of the ignored file .githooks/python.local.
+if [ -n "$PIKES_PY" ]; then
+    PY="$PIKES_PY"
+elif [ -f .githooks/python.local ]; then
+    PY=$(head -n 1 .githooks/python.local | tr -d '\r')
+fi
+if [ -z "$PY" ]; then
+    echo "pre-commit: no Python. Set PIKES_PY, or put the python.exe path on the first line of .githooks/python.local" >&2
+    exit 1
+fi
+exec "$PY" -X utf8 release/lint.py --staged

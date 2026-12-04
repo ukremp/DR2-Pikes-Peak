@@ -1,0 +1,35 @@
+pikes/
+work/
+menu/
+art_dr1/
+art_dr2/
+backup/
+reset_patch/
+logs/
+cache/
+*.nefs
+plugin.log
+pikes_plugin.ini
+*.dmp
+source/build/stage/
+source/build/output/
+paths.local.json
+.lint-private.txt
+dist/
+source/legacy/
+source/stage/
+source/output/
+__pycache__/
+*.pyc
+.superpowers/
+.githooks/python.local
+installer/bin/
+# the owner's local files: build report of the frontend archive, the old reset-lines tool (patches
+# game_2_1.dat: never in the repository or a package), the plugin build
+/pikes_frontend.json
+/Patch-ResetLines.ps1
+/source/Patch-ResetLines.ps1
+/plugin/
+# design notes and plans stay local; only the README's screenshots are published
+/docs/*
+!/docs/images/

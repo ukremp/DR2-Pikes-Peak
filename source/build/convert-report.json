@@ -1,0 +1,38 @@
+{
+ "collision": {
+  "leaves": 4480,
+  "vertices": 1197834
+ },
+ "tracksplit": {
+  "group from DR2 list: terrain_road.fx": 1,
+  "group from DR2 list: terrain_lod.fx": 1,
+  "group from DR2 list: terrain_wsm_edge_nm.fx": 1,
+  "group from DR2 list: terrain_wsm_blend_nm.fx": 1,
+  "group kept from DR1: decal_ao.fx": 1,
+  "group kept from DR1: terrain_track_vista_d4.fx": 1,
+  "group kept from DR1: batched_track.fx": 1,
+  "group kept from DR1: terrain_road_flat.fx": 1,
+  "group kept from DR1: terrain_road_blend.fx": 1,
+  "group kept from DR1: terrain_rockbank.fx": 1,
+  "group kept from DR1: terrain_edge_nm.fx": 1,
+  "input dropped terrain_lod.fx.SnowUVScale": 37,
+  "terrain_lod AO input added": 37,
+  "instance without inputs: batched_track.fx": 2,
+  "low-res LOD texture restored": 37,
+  "texture tagged sRGB": 151,
+  "lightmap set to DR2 flat grey": 38,
+  "streams added for terrain_lod.fx": 95,
+  "streams added for decal_ao.fx": 144
+ },
+ "routesplit": {
+  "group from DR2 list: terrain_road.fx": 1,
+  "group from DR2 list: terrain_wsm_edge_nm.fx": 1,
+  "group from DR2 list: terrain_wsm_blend_nm.fx": 1,
+  "group kept from DR1: decal_ao.fx": 1,
+  "group kept from DR1: batched_track.fx": 1,
+  "group kept from DR1: terrain_rockbank.fx": 1,
+  "group kept from DR1: terrain_edge_nm.fx": 1,
+  "instance without inputs: batched_track.fx": 1,
+  "streams added for decal_ao.fx": 64
+ }
+}

@@ -1,0 +1,282 @@
+{
+ "data_old": 393216,
+ "data_new": 458752,
+ "shift": 872480768,
+ "nblocks": 104,
+ "out_size": 4112615698,
+ "stock_size": 3240134930,
+ "files": {
+  "tracksplit.pssg": {
+   "raw": 790232547,
+   "packed": 588179144,
+   "sha": "bc1a1d67b5188d33cd4f6686f305b9121db7b78336cb54103a8cfbd89962fc4c"
+  },
+  "objects.pssg": {
+   "raw": 59484960,
+   "packed": 27664350,
+   "sha": "9d3db9171407d295fca6884a97ddf8aca28c621ca145c3051aa3020c642430cb"
+  },
+  "lod_overrides.xml": {
+   "raw": 1527,
+   "packed": 603,
+   "sha": "68a22375f3181f8412d6fe9d6871e80b29193dabb169fc2b2f26f6702c539ad6"
+  },
+  "lightmap_list.xml": {
+   "raw": 2152,
+   "packed": 265,
+   "sha": "744635505f33d2eb982b53c87da95d19903b812d61dc527fcab2f226569ac3bf"
+  },
+  "niwater.xml": {
+   "raw": 20,
+   "packed": 20,
+   "sha": "55893f5614532694e03ab11c5127a84b16cabfc893d7f1fd6082b9e274097538"
+  },
+  "route_0/track.jpk": {
+   "raw": 34394016,
+   "packed": 23987189,
+   "sha": "2f477c3a37e936d015b95ea92187249309f4c58bb1e9d122e03485ad7e5ea4e0"
+  },
+  "route_0/resetlines.cqtc": {
+   "raw": 1095818,
+   "packed": 618589,
+   "sha": "11dcc42e833ae26903e983d76154cf9497ed638b2c1cddd43b6f4d0ce8588e92"
+  },
+  "route_0/progress_track.xml": {
+   "raw": 360608,
+   "packed": 100863,
+   "sha": "c6f9587fd2fde1f0d12c5c7ac1b7416b60a4fffad345da3c61b5d2bdd31e8256"
+  },
+  "route_0/ai_track.xml": {
+   "raw": 1306060,
+   "packed": 215652,
+   "sha": "ec6c79e3bf956c37563673be8a1928436e5eb32ae6275a58c1527600b9706adc"
+  },
+  "route_0/replay_camera_config.xml": {
+   "raw": 347920,
+   "packed": 50073,
+   "sha": "9d1028612e20f1b7ea00f0a1903ca7b9c65022c28d9ae82912dfc5ce1a33f89e"
+  },
+  "route_0/track.vis": {
+   "raw": 3098464,
+   "packed": 1386393,
+   "sha": "ef57dab4db8e889a53cf011c55d9491173e2693867757408cbe5a781dd5f31dd"
+  },
+  "route_0/barrierlines.cqtc": {
+   "raw": 118,
+   "packed": 92,
+   "sha": "31edfab871e0448af799bcf2720163c1b638429a52463d26f3db9e43394e44ea"
+  },
+  "route_0/boundarylines.cqtc": {
+   "raw": 118,
+   "packed": 87,
+   "sha": "b77efaf3356761bac80ac70db76351aae11e7e3b97f8b3a80cdbe968c66f4b28"
+  },
+  "route_0/cameralines.cqtc": {
+   "raw": 118,
+   "packed": 86,
+   "sha": "eb6689384bed62e719732fcce4ba758a18b2e1c985722c1871e02505fb6059a0"
+  },
+  "route_0/track_spline.xml": {
+   "raw": 2494198,
+   "packed": 429370,
+   "sha": "2b6d5a574a04555953fb66ec4883301137416e163187269e529af1e007dcc817"
+  },
+  "route_0/grids.pssg": {
+   "raw": 28249,
+   "packed": 7412,
+   "sha": "6b7a7210df7e8859c28d5fc1b677bf23f2bb53cde81bb806eb5319c71f026c28"
+  },
+  "route_0/routesplit.pssg": {
+   "raw": 72589434,
+   "packed": 47078054,
+   "sha": "d8bb3ea5166d303e6e012b6b609316d16d9bea59803e81cc1966906280f3a425"
+  },
+  "route/objects.ens": {
+   "raw": 159,
+   "packed": 124,
+   "sha": "78a524a3a7049b7d0d928df123c2c40db2c6dd82f748d67c8d5b233b3e9084fd"
+  },
+  "route/route_objects.pssg": {
+   "raw": 12630265,
+   "packed": 5389508,
+   "sha": "7fe51ed8aef7b1c8285dcb94a5c190433e3b4cd425f96ab83b0338965b255a5e"
+  },
+  "route/trees.bin": {
+   "raw": 168,
+   "packed": 72,
+   "sha": "4ac85358c7f481b07a93f07490409a7ffdd72e2841633147b4e65ad6e030a857"
+  },
+  "route/ornaments.bin": {
+   "raw": 156,
+   "packed": 60,
+   "sha": "d3b6fb37028bc2b605b9f998f1cc4b2212be9f4764ff716d3a0b4e5ed2f4b7e3"
+  },
+  "route/light_placement.xml": {
+   "raw": 39,
+   "packed": 25,
+   "sha": "dc4a05f2db6831654ad3e69968b4b17895405be6bbf18902eaa5eddb139f85c8"
+  },
+  "route_0/usa_rally_01_codriver_1_pro_0_data.xml": {
+   "raw": 820,
+   "packed": 395,
+   "sha": "fda52e0fe5d5d06fbbb1dc54ed2f3357a24dfab53bb1212189be3496c1583ed7"
+  },
+  "route_1/usa_rally_01_codriver_1_pro_1_data.xml": {
+   "raw": 852,
+   "packed": 405,
+   "sha": "9bc062b9cebb103bc85b164f5bea83c6061c55c6d1c2af6240c5e2fea779eaba"
+  },
+  "route_2/track.jpk": {
+   "raw": 34394016,
+   "packed": 23987189,
+   "sha": "2f477c3a37e936d015b95ea92187249309f4c58bb1e9d122e03485ad7e5ea4e0"
+  },
+  "route_2/resetlines.cqtc": {
+   "raw": 462767,
+   "packed": 260539,
+   "sha": "b577f95e56807d8fb836422f17a67a07094c78ffad7fb1cae190320cd5d0a0cf"
+  },
+  "route_2/progress_track.xml": {
+   "raw": 171576,
+   "packed": 49556,
+   "sha": "dc244f6fc642df353365cf75dc3cc3a043633eb10ab3b3b1097b54f5e5a005dc"
+  },
+  "route_2/ai_track.xml": {
+   "raw": 1306060,
+   "packed": 215652,
+   "sha": "ec6c79e3bf956c37563673be8a1928436e5eb32ae6275a58c1527600b9706adc"
+  },
+  "route_2/replay_camera_config.xml": {
+   "raw": 134696,
+   "packed": 22008,
+   "sha": "d3f0853309e87264fdc98b2969baa3195b4323577d9f8fdda5ff7016e6d80d59"
+  },
+  "route_2/track.vis": {
+   "raw": 1967456,
+   "packed": 910079,
+   "sha": "b48b2cbb829209cc55aa0837edb95a9663e9a815cd74f51b4c4a8a6cb6bfab1a"
+  },
+  "route_2/track_spline.xml": {
+   "raw": 1191920,
+   "packed": 202351,
+   "sha": "3dec394fffa92e67f3b18fb55898fde796098772b5377bcc823d63aed7cfaa93"
+  },
+  "route_2/grids.pssg": {
+   "raw": 28249,
+   "packed": 7412,
+   "sha": "6b7a7210df7e8859c28d5fc1b677bf23f2bb53cde81bb806eb5319c71f026c28"
+  },
+  "route_2/routesplit.pssg": {
+   "raw": 72589434,
+   "packed": 47078054,
+   "sha": "d8bb3ea5166d303e6e012b6b609316d16d9bea59803e81cc1966906280f3a425"
+  },
+  "route_2/usa_rally_01_codriver_1_pro_2_data.xml": {
+   "raw": 820,
+   "packed": 394,
+   "sha": "4add6a0f15a3621396b24a575b04432a642cb9903709651b5ca6dbe6747659fe"
+  },
+  "route_4/track.jpk": {
+   "raw": 34394016,
+   "packed": 23987189,
+   "sha": "2f477c3a37e936d015b95ea92187249309f4c58bb1e9d122e03485ad7e5ea4e0"
+  },
+  "route_4/resetlines.cqtc": {
+   "raw": 378654,
+   "packed": 221916,
+   "sha": "a77956b8a51862b72b000c5c94cd9457d091fbeafe8db57e427891e58993efa6"
+  },
+  "route_4/progress_track.xml": {
+   "raw": 131528,
+   "packed": 38836,
+   "sha": "1ab32ed865720546efa1af2786dfe6d75a379a8c75cfede004be6c47a6338c19"
+  },
+  "route_4/ai_track.xml": {
+   "raw": 1306060,
+   "packed": 215652,
+   "sha": "ec6c79e3bf956c37563673be8a1928436e5eb32ae6275a58c1527600b9706adc"
+  },
+  "route_4/replay_camera_config.xml": {
+   "raw": 152492,
+   "packed": 24757,
+   "sha": "a02f6f45d62d3d0330cfcc6f4ae1457f251dc6ea3433e6e0fc33fc54adc3168e"
+  },
+  "route_4/track.vis": {
+   "raw": 2217168,
+   "packed": 1092126,
+   "sha": "8bcb48d04f140df27562de63f4a3a328d252262dee45cb23cb6294143046efcf"
+  },
+  "route_4/track_spline.xml": {
+   "raw": 910996,
+   "packed": 157460,
+   "sha": "817521c6bb98a9780f7cc3c00057eaa7a8f0afdc6ca05d87a800cfff5c78ca49"
+  },
+  "route_4/grids.pssg": {
+   "raw": 20833,
+   "packed": 7123,
+   "sha": "5d6547c6f10f6fcd3323bd01242ca420d1c988d154bf6bdbf9923decf5dbbe6e"
+  },
+  "route_4/routesplit.pssg": {
+   "raw": 72589434,
+   "packed": 47078054,
+   "sha": "d8bb3ea5166d303e6e012b6b609316d16d9bea59803e81cc1966906280f3a425"
+  },
+  "route_3/usa_rally_01_codriver_1_pro_3_data.xml": {
+   "raw": 852,
+   "packed": 418,
+   "sha": "9d4047a2a56c52cb713d47c45e21c489b8b6f9bfdd7671130e63320915d8983a"
+  },
+  "route_6/track.jpk": {
+   "raw": 34394016,
+   "packed": 23987189,
+   "sha": "2f477c3a37e936d015b95ea92187249309f4c58bb1e9d122e03485ad7e5ea4e0"
+  },
+  "route_6/resetlines.cqtc": {
+   "raw": 331527,
+   "packed": 193024,
+   "sha": "8c2e05a58fc5b3ca88167426c8302484296e3715d3b8ae410f48035500133463"
+  },
+  "route_6/progress_track.xml": {
+   "raw": 138664,
+   "packed": 40704,
+   "sha": "cc96bffae8d15f438e7c5149806f9bf1af183d0612f788ac004474edf222e8f1"
+  },
+  "route_6/ai_track.xml": {
+   "raw": 1306060,
+   "packed": 215652,
+   "sha": "ec6c79e3bf956c37563673be8a1928436e5eb32ae6275a58c1527600b9706adc"
+  },
+  "route_6/replay_camera_config.xml": {
+   "raw": 138216,
+   "packed": 23234,
+   "sha": "bb742c20cf7d8e6f83e94e8ec9092aa756b571f99cceca6b61e747de102a5930"
+  },
+  "route_6/track.vis": {
+   "raw": 1467280,
+   "packed": 653451,
+   "sha": "6bee9686d21e0322656a2dfee10364fa895fb56e4468501ef2a647c77cabc64a"
+  },
+  "route_6/track_spline.xml": {
+   "raw": 958978,
+   "packed": 165825,
+   "sha": "f59440385d618a11680a99788d453513924cddf65103c3e9b2d99b58a93621f3"
+  },
+  "route_6/grids.pssg": {
+   "raw": 20833,
+   "packed": 7101,
+   "sha": "54fe27dfb2c28cf0eca8bfea5a3aaed5de1f743137d2f3375acfaf8cbd899338"
+  },
+  "route_4/usa_rally_01_codriver_1_pro_4_data.xml": {
+   "raw": 868,
+   "packed": 435,
+   "sha": "a833e6a68713f91a264e63d88e88ae48ebc4a6427426875e7ce9c67ebb63b5fc"
+  },
+  "route_5/usa_rally_01_codriver_1_pro_5_data.xml": {
+   "raw": 828,
+   "packed": 399,
+   "sha": "48f077e599980f8a2ffde7d459b7dc866fdfdb550365fa14903f5f4db2bb8c8f"
+  }
+ },
+ "replaced_entries": 97,
+ "added_entries": 5
+}

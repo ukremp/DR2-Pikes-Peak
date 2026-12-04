@@ -1,0 +1,10 @@
+{
+  "about": "The accepted from-scratch build (build_all.py from stock game files, 2026-11-28): output hashes, time and peak disk use from its build-result.json; output_bytes = the files the install keeps from it (stage and frontend archives, menu folder, build-result.json); minutes = the build time the app quotes, a slower PC's (seconds is the accepted build's own, on a fast PC); dr2_exe_sha256 = the supported dirtrally2.exe (1.18.130.9032, Steam build 6444206).",
+  "stage_sha256": "5416A1033359FE10BA34748AE4D38C209079255D1C43EA4CA9321BE9BD9DE3C8",
+  "frontend_sha256": "BB59FF785813E5EBE0DC019F3AB1D31054A5AAC9300EBECD2CAFE8DF33803CB8",
+  "seconds": 500,
+  "minutes": 30,
+  "peak_bytes": 10458509312,
+  "output_bytes": 3079999553,
+  "dr2_exe_sha256": ["C119F509FC315D8168AA7AAA5D0A1EE8E3570C7220BD6CBB2D337D6725D73442"]
+}
