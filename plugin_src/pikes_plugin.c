@@ -4,7 +4,9 @@
  * The plugin never rewrites dirtrally2.exe on disk. In memory it places small detours on functions whose
  * first bytes are checked first; any mismatch disables that detour and is logged.
  *
- * E13 (this version): the Pikes stage select reopens with the last confirmed Time of day and Conditions (kept in
+ * E14 (this version): no co-driver voice during a Pikes session (the game's own replay "mute_co_driver" event;
+ *   pikes_plugin.ini [pikes] codriver=1 restores it; hk_audio_post, codriver_mute).
+ * E13: the Pikes stage select reopens with the last confirmed Time of day and Conditions (kept in
  *   pikes_plugin.ini [pikes] last_time_of_day / last_conditions; hk_stage_fill).
  * E12: Pikes stage select with Time of day (Dawn/Day/Dusk/Night) and Conditions (clear dry /
  *   cloudy wet) selectors; the chosen cell's conditions preset is set at the Time Trial confirm (pikes_conditions).
@@ -501,12 +503,59 @@ static uint32_t hk_post_time(void *self, uint8_t *lap, void *p3, int *time, void
     return o_post_time(self, lap, p3, time, p5, p6);
 }
 
+/* ------------------------------------------------------------------ E14: no co-driver on Pikes Peak */
+/* Global audio events by name go through 0x140b0a4e0 (audio system, const char *event), which posts the Wwise
+ * event with no game object. The replay screen's co-driver toggle (data codriver_calls_enabled, 0x14050a320) posts
+ * "mute_co_driver" / "unmute_co_driver" through it, and leaving the replay (0x140502910) posts "unmute_co_driver".
+ * The audio system is *(*(*0x141695150 + 8) + 8 * *(int *)0x141693fa4), as those callers read it.
+ * During a Pikes session the plugin posts "mute_co_driver" at every state enter (so it also lands after the stage
+ * has loaded) and turns the game's own "unmute_co_driver" into "mute_co_driver"; when the session ends at the
+ * main menu it posts "unmute_co_driver" once. Switch: pikes_plugin.ini [pikes] codriver (0 = silent, default). */
+#define RVA_AUDIO_POST     0xb0a4e0
+#define RVA_SYSTEMS        0x1695150
+#define RVA_AUDIO_INDEX    0x1693fa4
+#define RVA_STR_UNMUTE_CD  0x127efc8   /* "unmute_co_driver", the only string the game passes for it */
+#define RVA_STR_MUTE_CD    0x127f110   /* "mute_co_driver" */
+typedef void (*audio_post_fn)(void *sys, const char *event);
+static audio_post_fn o_audio_post;
+static int g_codriver = 0;              /* [pikes] codriver: 0 = no co-driver on Pikes Peak, 1 = stock */
+static volatile LONG g_cd_muted;
+static volatile LONG g_cd_swapped;
+
+static void *audio_system(void)
+{
+    uint8_t *mgr = (uint8_t *)rd64(g_base + RVA_SYSTEMS);
+    uint8_t *arr = mgr ? (uint8_t *)rd64(mgr + 8) : NULL;
+    int idx = (int)rd32(g_base + RVA_AUDIO_INDEX);
+    if (!arr || idx < 0 || idx > 0x10000) return NULL;
+    return (void *)rd64(arr + 8 * (size_t)idx);
+}
+
+static void codriver_mute(int mute, const char *why)
+{
+    if (!o_audio_post) return;
+    void *sys = audio_system();
+    if (!sys) { logf("co-driver: audio system not found (%s)", why); return; }
+    o_audio_post(sys, (const char *)(g_base + (mute ? RVA_STR_MUTE_CD : RVA_STR_UNMUTE_CD)));
+    if (InterlockedExchange(&g_cd_muted, mute) != mute) logf("co-driver %s (%s)", mute ? "muted" : "unmuted", why);
+}
+
+static void hk_audio_post(void *sys, const char *event)
+{
+    if (!g_codriver && g_pikes_session && event == (const char *)(g_base + RVA_STR_UNMUTE_CD)) {
+        event = (const char *)(g_base + RVA_STR_MUTE_CD);
+        if (InterlockedIncrement(&g_cd_swapped) <= 20) logf("co-driver: game's unmute kept muted (Pikes session)");
+    }
+    o_audio_post(sys, event);
+}
+
 typedef void (*menu_enter_fn)(void *self, void *arg);
 static menu_enter_fn o_menu_enter;
 static void hk_menu_enter(void *self, void *arg)
 {
     if (InterlockedExchange(&g_block_session, 0)) logf("main menu: upload block session ended");
     if (InterlockedExchange(&g_pikes_session, 0)) logf("main menu: Pikes Peak session ended");
+    if (g_cd_muted) codriver_mute(0, "main menu");
     o_menu_enter(self, arg);
 }
 
@@ -972,12 +1021,17 @@ static const char *state_name(void *obj, char *buf, size_t cap)
 typedef void (*enter_fn)(void *self, void *arg);
 static enter_fn o_state_enter;
 static char g_last_state[96];
+static int g_log_states;
 static void hk_state_enter(void *self, void *arg)
 {
     char n[96];
     state_name(self, n, sizeof n);
-    if (strcmp(n, g_last_state) != 0) { logf("state %s", n); snprintf(g_last_state, sizeof g_last_state, "%s", n); }
+    if (strcmp(n, g_last_state) != 0) {
+        if (g_log_states) logf("state %s", n);
+        snprintf(g_last_state, sizeof g_last_state, "%s", n);
+    }
     o_state_enter(self, arg);
+    if (!g_codriver && g_pikes_session) codriver_mute(1, n);   /* every state of the session, the stage's included */
 }
 
 /* WinHTTP: host and path only (query strings cut), never headers or bodies. */
@@ -1061,7 +1115,7 @@ static void start(HMODULE self)
     g_log_ready = 1;
     g_base = (uint8_t *)GetModuleHandleA(NULL);
     (void)self;
-    logf("---- Pikes Peak plugin E11 (Pikes texts), game image %p", g_base);
+    logf("---- Pikes Peak plugin E14 (no co-driver), game image %p", g_base);
     if (!game_supported()) { logf("unsupported executable; plugin inactive (XInput still forwarded)"); return; }
     read_config();
     if (GetPrivateProfileIntA("menu", "enabled", 1, g_ini)) {
@@ -1110,8 +1164,17 @@ static void start(HMODULE self)
     o_stage_fill = (stage_fill_fn)detour(RVA_STAGE_SELECT_FILL, tt_head, 6, (void *)hk_stage_fill, "stage_select_fill");
     logf("Pikes stage select: last choice %s / %s, restore %s", PIKES_TOD_NAME[g_last_time],
          PIKES_SURFACE_NAME[g_last_surface], o_stage_fill ? "ON" : "off");
-    if (GetPrivateProfileIntA("log", "states", 1, g_ini))
+    g_log_states = GetPrivateProfileIntA("log", "states", 1, g_ini);
+    g_codriver = GetPrivateProfileIntA("pikes", "codriver", 0, g_ini) != 0;
+    if (g_log_states || !g_codriver)
         o_state_enter = (enter_fn)detour(RVA_STATE_ENTER, enter_head, 10, (void *)hk_state_enter, "state_enter");
+    if (!g_codriver) {
+        static const uint8_t audio_head[11] = {0x48, 0x83, 0xEC, 0x28, 0x48, 0x8B, 0x89, 0x38, 0x3A, 0x04, 0x00}; /* sub rsp,28h; mov rcx,[rcx+43A38h] */
+        if (memcmp(g_base + RVA_STR_UNMUTE_CD, "unmute_co_driver", 17) == 0 && memcmp(g_base + RVA_STR_MUTE_CD, "mute_co_driver", 15) == 0)
+            o_audio_post = (audio_post_fn)detour(RVA_AUDIO_POST, audio_head, 11, (void *)hk_audio_post, "audio_post");
+        else logf("co-driver: event names not at the expected addresses; co-driver left on");
+    }
+    logf("Pikes co-driver: %s", g_codriver ? "on (stock)" : o_audio_post && o_state_enter ? "silent" : "NOT silenced (hook missing)");
     if (GetPrivateProfileIntA("log", "http", 1, g_ini)) {
         hook_iat("WINHTTP.dll", "WinHttpConnect", (void *)hk_whconnect, (void **)&o_whconnect);
         hook_iat("WINHTTP.dll", "WinHttpOpenRequest", (void *)hk_whopen, (void **)&o_whopen);

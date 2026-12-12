@@ -42,6 +42,7 @@ That's it. The big orange button is always the next thing to do.
 - **Time of day:** Dawn, Day, Dusk or Night. **Conditions:** clear and dry, or cloudy and wet. The screen remembers
   your last choice.
 - **Every car class** in the car select, rally and rallycross.
+- **No co-driver:** a hill climb is driven alone, so the co-driver stays quiet on Pikes Peak (and only there).
 - DiRT Rally's road, terrain and layout, dressed with stock DiRT Rally 2.0 trees, crowds, buildings and roadside
   objects placed where DiRT Rally had them.
 

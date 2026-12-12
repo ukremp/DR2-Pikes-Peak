@@ -5,7 +5,7 @@ learned the hard way, and what is left. `README.md` is the user guide (how to us
 
 **Status (2026-11-22).** The stage is accepted as it looks. Official build `pikes\objects21` (installed as
 `pikes\usa__pikes_peak.nefs`, SHA-256 `5416A1033359FE10BA34748AE4D38C209079255D1C43EA4CA9321BE9BD9DE3C8`): objects20
-plus three borrowed lighting files for the stage conditions selectors, confirmed in game. Plugin E13. Work from
+plus three borrowed lighting files for the stage conditions selectors, confirmed in game. Plugin E14 (no co-driver). Work from
 here is polish. The wider "Hill Climb" patch for DR2 is not finished (section 10).
 
 ---
@@ -35,8 +35,8 @@ These come from the owner and hold for every change:
   Build: `work\toolchain\llvm-mingw-*\bin\x86_64-w64-mingw32-clang -O2 -Wall -shared -o <dir>\xinput9_1_0.dll
   plugin_src\pikes_plugin.c` (output file must be named `xinput9_1_0.dll`, it names itself inside; set TMP to a
   folder on the output's drive or lld fails to move its temp file), then copy to `plugin\`, put its SHA-256 in `hashes.json`
-  (`plugin`) and run `Run-Enable.cmd`. Only the current build (E13) is kept; earlier test builds (E3, E4c,
-  E10, E11, E12) were sent to the Recycle Bin on 2026-11-22/26. Keep the previous build next to a new one until it
+  (`plugin`) and run `Run-Enable.cmd`. Only the current build (E14) is kept; earlier test builds (E3, E4c,
+  E10, E11, E12, E13) were sent to the Recycle Bin on 2026-11-22/26 and 2026-12-12. Keep the previous build next to a new one until it
   is confirmed.
 - **All classes in the Pikes car select (E11, 2026-11-22):** the Time Trial car list (`*0x1416952d0`) is rebuilt
   by `0x1403e0750 (list, flag)`, which takes the classes of one discipline (catalogue table `0xf848713d` links
@@ -61,6 +61,16 @@ These come from the owner and hold for every change:
   sequence (path, scope `0x140c7e2d0`, lock, find-or-create `0x140c80850`, set int `0x1401ea790`, unlock), as the
   stage select does for its `location_conditions_index`. Logged as `Pikes stage select: selectors set to the last
   choice ... (ok; read back t / s)`. Confirmed in game: kept after Back from the car select and after a restart.
+- **No co-driver voice (E14, 2026-12-04, confirmed in game 2026-12-12):** a hill climb is driven alone. The game's
+  global audio-event call `0x140b0a4e0 (audio system, const char *name)` posts Wwise events with no game object;
+  the replay screen's co-driver toggle (data `codriver_calls_enabled`, `0x14050a320`) posts `mute_co_driver` /
+  `unmute_co_driver` through it, and leaving the replay (`0x140502910`) posts `unmute_co_driver`. The audio system
+  is `*(*(*0x141695150 + 8) + 8 * *(int *)0x141693fa4)`. During a Pikes session the plugin posts `mute_co_driver` at
+  every state enter (`0x1402768c0`, now installed whatever `[log] states` says) and swaps the game's own
+  `unmute_co_driver` (always the exe string `0x14127efc8`) for `mute_co_driver`; at the main menu it posts
+  `unmute_co_driver` once. Logged as `co-driver muted (<state>)` / `co-driver unmuted (main menu)`. Switch:
+  `pikes_plugin.ini [pikes] codriver` (0 = silent, default; 1 = stock). The stage data still carries one New England
+  call per route (`convert_shared_logic`); it is silenced, not removed.
 
   | | Clear / dry | Cloudy / wet |
   |---|---|---|
