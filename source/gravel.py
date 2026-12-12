@@ -249,6 +249,24 @@ def fill_verges(root):
     return n
 
 
+# ---------------------------------------------------------------- wet look
+# DR2's terrain shaders take a PhongColour input whose 4th value is 0 on every tarmac stage and 1 on gravel ones
+# (Greece: every road, verge and bank material, in tracksplit and in each route's routesplit). Pikes was built from
+# tarmac, so wet gravel shone like wet tarmac; gravel runs set it to 1 everywhere.
+def gravel_wet(root):
+    """Sets PhongColour.w to 1 on every shader instance of the tree that has that input, in place. Returns how many."""
+    names = {g.s("id"): [k.s("name") for k in g.kids or [] if k.t == "SHADERINPUTDEFINITION"]
+             for g in root.of("SHADERGROUP")}
+    n = 0
+    for si in root.of("SHADERINSTANCE"):
+        defs = names.get(si.s("shaderGroup").lstrip("#")) or []
+        for k in si.kids or []:
+            if k.t == "SHADERINPUT" and k.u("parameterID") < len(defs) and defs[k.u("parameterID")] == "PhongColour":
+                k.data = bytes(k.data)[:12] + struct.pack(">f", 1.0)
+                n += 1
+    return n
+
+
 # ---------------------------------------------------------------- dips and bumps
 # Pikes' road is smooth asphalt geometry; gravel stages roll. Gravel runs add a fixed bump field to the heights of the
 # collision vertices on the road (the road look stays as it is: wheels sink or rise a few centimetres at most).

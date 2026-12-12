@@ -104,9 +104,15 @@ class BuildTest(unittest.TestCase):
             build_gravel.main([str(STAGE)], out=t / "out", src=src, overlay=ov)
             a = nefs_read.Archive(ov)
             items = [i for i in a.items() if not i["is_dir"]]
-            self.assertEqual([i["path"] for i in items], [gravel.STAGE_PREFIX + "tracksplit.pssg"])
+            stage = nefs_read.Archive(STAGE)
+            splits = sorted(i["path"] for i in stage.items() if i["path"].endswith("/routesplit.pssg"))
+            self.assertGreaterEqual(len(splits), 4)
+            self.assertEqual(sorted(i["path"] for i in items), sorted(splits + [gravel.STAGE_PREFIX + "tracksplit.pssg"]))
             self.assertEqual(a.name(struct.unpack_from("<QII", a.h, a.p5)[1]), build_gravel.OVERLAY_NAME)
-            root = ptree.parse(a.read(items[0]))[0]
+            for i in items:                                                    # every terrain material wet like gravel
+                r = ptree.parse(a.read(i))[0]
+                self.assertEqual(phong_w(r), {1.0}, i["path"])
+            root = ptree.parse(a.read(next(i for i in items if i["path"].endswith("tracksplit.pssg"))))[0]
             tex = {x.s("id"): image(x) for x in root.of("TEXTURE")}
             grav = {x.s("id"): x for x in ptree.parse(src.read_bytes())[0].of("TEXTURE")}
             self.assertEqual(tex["pke_pk_col_05_d.tga"], image(grav["pke_pk_historic_02_col_05_d.tga"]))
@@ -253,6 +259,45 @@ class DecalTest(unittest.TestCase):
                 self.assertEqual([b[8:] for b in blocks], [bytes(range(256))[i + 8:i + 16] for i in range(0, 256, 16)] * (len(d) // 256))
             else:
                 self.assertEqual(d, bytes(range(256)) * (len(d) // 256))
+
+
+def phong_w(root):
+    """The set of PhongColour.w values over every shader instance of the tree."""
+    names = {g.s("id"): [k.s("name") for k in g.kids or [] if k.t == "SHADERINPUTDEFINITION"] for g in root.of("SHADERGROUP")}
+    out = set()
+    for si in root.of("SHADERINSTANCE"):
+        defs = names.get(si.s("shaderGroup").lstrip("#")) or []
+        for k in si.kids or []:
+            if k.t == "SHADERINPUT" and k.u("parameterID") < len(defs) and defs[k.u("parameterID")] == "PhongColour":
+                out.add(struct.unpack(">4f", bytes(k.data))[3])
+    return out
+
+
+class WetTest(unittest.TestCase):
+    def test_gravel_wet(self):
+        """PhongColour.w (0 on DR2's tarmac stages, 1 on its gravel ones) becomes 1 on every shader instance that has
+        it; its colour and every other input stay as they were."""
+        import ptree
+
+        def d(name):
+            return ptree.N("SHADERINPUTDEFINITION", [("name", ptree.rs(name)), ("type", ptree.rs("constant")),
+                                                     ("format", ptree.rs("float4"))], None)
+
+        def inp(pid, vals):
+            return ptree.N("SHADERINPUT", [("parameterID", ptree.ru(pid)), ("type", ptree.rs("constant"))], None,
+                           struct.pack(">4f", *vals))
+        road = ptree.N("SHADERGROUP", [("id", ptree.rs("terrain_road.fx"))], [d("Map1UVScaleAndOffset"), d("PhongColour")])
+        other = ptree.N("SHADERGROUP", [("id", ptree.rs("decal_ao.fx"))], [d("PhongColour2"), d("Other")])
+        si = [ptree.N("SHADERINSTANCE", [("shaderGroup", ptree.rs("#terrain_road.fx"))],
+                      [inp(0, (1, 1, 0, 0)), inp(1, (0.5, 0.25, 1, 0))]) for _ in range(2)]
+        dec = ptree.N("SHADERINSTANCE", [("shaderGroup", ptree.rs("#decal_ao.fx"))], [inp(0, (1, 1, 1, 0)), inp(1, (2, 2, 2, 0))])
+        root = ptree.N("LIBRARY", [], [road, other] + si + [dec])
+        self.assertEqual(gravel.gravel_wet(root), 2)
+        self.assertEqual(phong_w(root), {1.0})
+        for s in si:
+            self.assertEqual(struct.unpack(">4f", bytes(s.kids[1].data)), (0.5, 0.25, 1, 1))
+            self.assertEqual(struct.unpack(">4f", bytes(s.kids[0].data)), (1, 1, 0, 0))
+        self.assertEqual([struct.unpack(">4f", bytes(k.data)) for k in dec.kids], [(1, 1, 1, 0), (2, 2, 2, 0)])
 
 
 class VergeTest(unittest.TestCase):

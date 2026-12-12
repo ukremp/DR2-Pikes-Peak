@@ -3,8 +3,9 @@
   collision   ROOT/work/gravel/tracks/locations/usa/pikes_peak/gravel/route_N/track.jpk (gravel codes and road
               bumps, gravel.py); build_data_archive.py packs
               them into pikes_frontend.nefs, and the plugin (E15) opens them instead of the stage's on gravel runs.
-  road look   ROOT/pikes/usa__pikes_peak_gravel.nefs, an overlay holding the gravel tracksplit.pssg at the stage's
-              own path, with the asphalt decals hidden; the plugin mounts it on top of the stage archive for gravel runs only.
+  road look   ROOT/pikes/usa__pikes_peak_gravel.nefs, an overlay holding the gravel tracksplit.pssg (gravel textures,
+              asphalt decals hidden, verge edges filled) and every route_N/routesplit.pssg, all at the stage's own
+              paths and with gravel's wet look; the plugin mounts it on top of the stage archive for gravel runs only.
 
   python build_gravel.py [STAGE_ARCHIVE]     (default: ROOT/pikes/usa__pikes_peak.nefs; build_all.py passes the
                                               one its stage step has just built)
@@ -79,13 +80,20 @@ def main(argv=None, out=OUT, src=SRC, overlay=OVERLAY):
         stats = gravel.substitute(root, dr1)
         stats["decals hidden"] = gravel.hide_decals(root)
         stats["verge edges filled"] = gravel.fill_verges(root)
+        stats["wet like gravel"] = gravel.gravel_wet(root)
         report["textures"] = dict(gravel.texture_map({t.s("id") for t in root.of("TEXTURE")},
                                                      {t.s("id") for t in dr1.of("TEXTURE")}))
         tracksplit = ptree.serialize(root, schema)
         del root, dr1
         with open(stage, "rb") as f:
             head = f.read(0x80)
-        write_overlay(overlay, {gravel.STAGE_PREFIX + "tracksplit.pssg": tracksplit}, head)
+        layers = {gravel.STAGE_PREFIX + "tracksplit.pssg": tracksplit}
+        for p in sorted(p for p in items if p.startswith(gravel.STAGE_PREFIX) and p.endswith("/routesplit.pssg")):
+            r, sch = ptree.parse(arch.read(items[p]))      # each route's road meshes carry their own materials
+            stats["wet like gravel"] += gravel.gravel_wet(r)
+            layers[p] = ptree.serialize(r, sch)
+            del r
+        write_overlay(overlay, layers, head)
         report["overlay_sha256"] = hashlib.sha256(pathlib.Path(overlay).read_bytes()).hexdigest()
         print("overlay", pathlib.Path(overlay).name, dict(stats))
     out.mkdir(parents=True, exist_ok=True)
