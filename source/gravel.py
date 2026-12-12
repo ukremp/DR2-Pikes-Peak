@@ -1,12 +1,13 @@
 """The gravel surface of Pikes Peak: shared pieces of build_gravel.py.
 
-Gravel runs load the stage unchanged except for a few files the plugin (E15) redirects to gravel copies under
-GRAVEL_PREFIX inside pikes_frontend.nefs. This module makes those copies:
+Gravel runs load the stage unchanged except for the collision files the plugin redirects to gravel copies under
+GRAVEL_PREFIX inside pikes_frontend.nefs, and an overlay archive it mounts on top of the stage. This module makes:
 
-  collision   route_N/track.jpk with the road's surface codes changed to gravel (remap_jpk). Only the 4-byte
-              material codes of each leaf change; geometry, sizes and every other byte stay as they are.
+  collision   route_N/track.jpk with the road's surface codes changed to gravel (remap_jpk) and a fixed field of
+              dips and bumps added to the road's vertex heights (bump_jpk). Sizes and every other byte stay.
   road look   tracksplit.pssg with the road textures of DiRT Rally's gravel Pikes (pikes_peak_historic_02) in place
-              of the tarmac ones, matched by section number (texture_map, substitute). Ids, shaders and geometry stay.
+              of the tarmac ones (texture_map, substitute) and the asphalt decals made transparent (hide_decals).
+              Ids, shaders and geometry stay.
 """
 import collections
 import re
@@ -194,3 +195,194 @@ def substitute(stage_root, dr1_root):
         old.attrs, old.kids, old.data = new.attrs, new.kids, new.data
         stats["texture replaced"] += 1
     return stats
+
+
+# ---------------------------------------------------------------- asphalt decals
+# The tarmac stage's decal_ao decals: painted lines, asphalt patches and cracks, tyre marks and the like. Their
+# diffuse alpha is the decal's opacity, so zeroing it hides the decal on gravel runs.
+HIDDEN_DECALS = ("pke_decal_lines_d.tga", "pke_decal_damage_d.tga", "pke_decal_bonus_d.tga")
+
+
+def hide_decals(root):
+    """Zeroes every DXT5 alpha block of the HIDDEN_DECALS diffuse maps in the tree, in place. Returns how many."""
+    n = 0
+    for t in root.of("TEXTURE"):
+        if t.s("id") not in HIDDEN_DECALS:
+            continue
+        assert t.s("texelFormat").startswith("dxt5"), t.s("id")
+        node = next(k for k in t.kids if k.t == "TEXTUREIMAGEBLOCK").kids[0]
+        a = np.frombuffer(bytes(node.data), np.uint8).reshape(-1, 16).copy()
+        a[:, :8] = 0
+        node.data = a.tobytes()
+        n += 1
+    return n
+
+
+# ---------------------------------------------------------------- dips and bumps
+# Pikes' road is smooth asphalt geometry; gravel stages roll. Gravel runs add a fixed bump field to the heights of the
+# collision vertices on the road (the road look stays as it is: wheels sink or rise a few centimetres at most).
+# Sum of plane waves: (shortest, longest wavelength in metres, amplitude in metres, how many).
+BUMP_BANDS = ((25.0, 45.0, 0.020, 4), (8.0, 15.0, 0.012, 4), (3.0, 6.0, 0.006, 4))
+BUMP_SEED = 1977
+BUMP_MAX = sum(a * n for _, _, a, n in BUMP_BANDS)
+FADE_IN, FADE_OUT = 0.5, 1.5        # full bumps up to 0.5 m inside the gate edge, none 1.5 m outside it
+LATTICE = 0.5                       # road weight grid (metres)
+
+
+def _waves():
+    rng = np.random.default_rng(BUMP_SEED)
+    out = []
+    for lo, hi, amp, n in BUMP_BANDS:
+        for _ in range(n):
+            lam, ang, ph = rng.uniform(lo, hi), rng.uniform(0, np.pi), rng.uniform(0, 2 * np.pi)
+            k = 2 * np.pi / lam
+            out.append((k * np.cos(ang), k * np.sin(ang), ph, amp))
+    return out
+
+
+def bump_height(x, z):
+    x, z = np.asarray(x, np.float64), np.asarray(z, np.float64)
+    h = np.zeros(np.broadcast(x, z).shape)
+    for kx, kz, ph, amp in _waves():
+        h += amp * np.sin(kx * x + kz * z + ph)
+    return h
+
+
+def route_gates(xmls):
+    """progress_track.xml bytes, one per route -> list of routes, each a list of (crossing, left, right)."""
+    import ego_formats
+    routes = []
+    for b in xmls:
+        root = ego_formats.read_xml(b)
+        g0 = root.find("gates")
+        if g0 is None:
+            g0 = root.find("routes").find("route").find("gates")
+        routes.append([tuple(tuple(float(v) for v in g.find(k).text.split()) for k in ("crossing", "left", "right"))
+                       for g in g0])
+    return routes
+
+
+def _key(ix, iz):
+    return ((ix + (1 << 20)) << 21) | (iz + (1 << 20))
+
+
+def _lattice(routes):
+    """(sorted node keys, weights): road weight at LATTICE nodes, from samples every 0.5 m along each route."""
+    keys, wts = [], []
+    for gates in routes:
+        g = np.array(gates, np.float64)[:, :, [0, 2]]                    # (n, 3 points, xz)
+        S, HL, HR, D = [], [], [], []
+        for i in range(len(g) - 1):
+            c0, c1 = g[i, 0], g[i + 1, 0]
+            seg = np.linalg.norm(c1 - c0)
+            if seg < 1e-6:
+                continue
+            m = int(np.ceil(seg / 0.5))
+            t = np.arange(m)[:, None] / m
+            S.append(c0 * (1 - t) + c1 * t)
+            d = (c1 - c0) / seg
+            D.append(np.repeat(d[None], m, 0))
+            hl = [np.linalg.norm(g[j, 1] - g[j, 0]) for j in (i, i + 1)]
+            hr = [np.linalg.norm(g[j, 2] - g[j, 0]) for j in (i, i + 1)]
+            HL.append(hl[0] * (1 - t[:, 0]) + hl[1] * t[:, 0]); HR.append(hr[0] * (1 - t[:, 0]) + hr[1] * t[:, 0])
+        if not S:
+            continue
+        S, D, HL, HR = np.concatenate(S), np.concatenate(D), np.concatenate(HL), np.concatenate(HR)
+        side = np.stack([-D[:, 1], D[:, 0]], 1)                           # left of travel (x, z) -> (-dz, dx)
+        lsign = np.sign(((np.array(gates, np.float64)[0, 1, [0, 2]] - np.array(gates, np.float64)[0, 0, [0, 2]])
+                         * side[0]).sum()) or 1.0
+        side *= lsign                                                     # points towards the gates' "left"
+        reach = np.maximum(HL, HR) + FADE_OUT
+        for a in range(0, len(S), 1500):
+            s, dd, sd, r = S[a:a + 1500], D[a:a + 1500], side[a:a + 1500], reach[a:a + 1500]
+            hl, hr = HL[a:a + 1500], HR[a:a + 1500]
+            R = int(np.ceil(r.max() / LATTICE)) + 1
+            off = np.arange(-R, R + 1)
+            ox, oz = np.meshgrid(off, off, indexing="ij")
+            ox, oz = ox.ravel(), oz.ravel()
+            ix = np.round(s[:, 0] / LATTICE).astype(np.int64)[:, None] + ox[None]
+            iz = np.round(s[:, 1] / LATTICE).astype(np.int64)[:, None] + oz[None]
+            px, pz = ix * LATTICE - s[:, :1], iz * LATTICE - s[:, 1:]
+            along = px * dd[:, :1] + pz * dd[:, 1:]
+            lat = px * sd[:, :1] + pz * sd[:, 1:]
+            edge = np.where(lat >= 0, hl[:, None], hr[:, None])
+            w = np.clip((edge + FADE_OUT - np.abs(lat)) / (FADE_IN + FADE_OUT), 0.0, 1.0)
+            ok = (np.abs(along) <= 0.5) & (w > 0)
+            keys.append(_key(ix[ok], iz[ok])); wts.append(w[ok])
+    if not keys:
+        return np.zeros(0, np.int64), np.zeros(0)
+    k, w = np.concatenate(keys), np.concatenate(wts)
+    order = np.lexsort((-w, k))
+    k, w = k[order], w[order]
+    first = np.r_[True, k[1:] != k[:-1]]
+    return k[first], w[first]
+
+
+def road_weight(x, z, routes, lattice=None):
+    """0..1 per point: 1 on the road (within the gates), fading to 0 just outside them. Bilinear on the lattice."""
+    if routes and isinstance(routes[0][0][0], (int, float)):
+        routes = [routes]
+    keys, wts = lattice if lattice is not None else _lattice(routes)
+    x, z = np.asarray(x, np.float64) / LATTICE, np.asarray(z, np.float64) / LATTICE
+    x0, z0 = np.floor(x).astype(np.int64), np.floor(z).astype(np.int64)
+    fx, fz = x - x0, z - z0
+    out = np.zeros(x.shape)
+    for dx, dz, f in ((0, 0, (1 - fx) * (1 - fz)), (1, 0, fx * (1 - fz)), (0, 1, (1 - fx) * fz), (1, 1, fx * fz)):
+        k = _key(x0 + dx, z0 + dz)
+        i = np.clip(np.searchsorted(keys, k), 0, max(len(keys) - 1, 0))
+        hit = (keys[i] == k) if len(keys) else np.zeros(k.shape, bool)
+        out += np.where(hit, wts[i] if len(keys) else 0.0, 0.0) * f
+    return np.clip(out, 0.0, 1.0)
+
+
+def _leaf_vertices(d, off):
+    nv = abs(struct.unpack_from("<i", d, off + 28)[0])
+    bias = struct.unpack_from("<4f", d, off + 0x70)
+    scl = struct.unpack_from("<4f", d, off + 0x80)
+    v = np.frombuffer(d, np.float32, nv * 4, off + 0x90).reshape(nv, 4)
+    return nv, np.stack([bias[0] + v[:, 0] * scl[0], v[:, 1], bias[2] + v[:, 2] * scl[2]], 1)
+
+
+def jpk_vertices(d):
+    """World positions of every collision vertex, leaf by leaf (vertices shared by two leaves appear twice)."""
+    return np.concatenate([_leaf_vertices(d, off)[1] for off, _ in _leaves(d)])
+
+
+def height_bytes(d):
+    """Byte offsets of every vertex height (the float at +4 of each 16-byte vertex)."""
+    out = set()
+    for off, _ in _leaves(d):
+        nv = abs(struct.unpack_from("<i", d, off + 28)[0])
+        for j in range(nv):
+            out.update(range(off + 0x90 + 16 * j + 4, off + 0x90 + 16 * j + 8))
+    return out
+
+
+def bump_jpk(d, routes):
+    """Returns (track.jpk with BUMP_BANDS added to road vertex heights, number of vertices moved).
+
+    Every copy of a vertex (leaves share their border vertices) gets the same offset, and no vertex leaves its leaf's
+    height range (offsets shrink where they would), so the surface stays seamless and inside the stored bounds."""
+    leaves = list(_leaves(d))
+    per = [_leaf_vertices(d, off) for off, _ in leaves]
+    V = np.concatenate([v for _, v in per])
+    lo = np.concatenate([np.full(nv, struct.unpack_from("<f", d, off + 4)[0]) for (off, _), (nv, _) in zip(leaves, per)])
+    hi = np.concatenate([np.full(nv, struct.unpack_from("<f", d, off + 16)[0]) for (off, _), (nv, _) in zip(leaves, per)])
+    w = road_weight(V[:, 0], V[:, 2], routes)
+    dy = bump_height(V[:, 0], V[:, 2]) * w
+    _, inv = np.unique(np.round(V[:, [0, 2]], 3), axis=0, return_inverse=True)
+    inv = inv.ravel()
+    n = inv.max() + 1
+    up = np.full(n, np.inf); down = np.full(n, -np.inf)
+    np.minimum.at(up, inv, hi - V[:, 1]); np.maximum.at(down, inv, lo - V[:, 1])
+    want = np.zeros(n); np.add.at(want, inv, 0); want[inv] = dy            # copies share one bump value
+    want = np.clip(want, np.minimum(down, 0), np.maximum(up, 0))
+    dy = want[inv]
+    out = bytearray(d)
+    i = 0
+    for (off, _), (nv, _) in zip(leaves, per):
+        y = np.frombuffer(d, np.float32, nv * 4, off + 0x90).reshape(nv, 4)[:, 1].astype(np.float64) + dy[i:i + nv]
+        a = np.frombuffer(out, np.float32, nv * 4, off + 0x90).reshape(nv, 4)
+        a[:, 1] = y.astype(np.float32)
+        i += nv
+    return bytes(out), int(np.count_nonzero(dy))

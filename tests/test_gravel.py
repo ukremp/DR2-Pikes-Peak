@@ -110,6 +110,8 @@ class BuildTest(unittest.TestCase):
             tex = {x.s("id"): image(x) for x in root.of("TEXTURE")}
             grav = {x.s("id"): x for x in ptree.parse(src.read_bytes())[0].of("TEXTURE")}
             self.assertEqual(tex["pke_pk_col_05_d.tga"], image(grav["pke_pk_historic_02_col_05_d.tga"]))
+            for i in gravel.HIDDEN_DECALS:
+                self.assertTrue(all(b == 0 for k in range(0, len(tex[i]), 16) for b in tex[i][k:k + 8]), i)
             first = ov.read_bytes()
             build_gravel.main([str(STAGE)], out=t / "out", src=src, overlay=ov)
             self.assertEqual(ov.read_bytes(), first)
@@ -126,9 +128,12 @@ class BuildTest(unittest.TestCase):
             want = sorted(gravel.GRAVEL_PREFIX + r for r in gravel.REDIRECTED)
             self.assertEqual(files, sorted(want + ["build-report.json"]))
             first = {}
+            routes = build_gravel.stage_routes(a)
+            self.assertGreaterEqual(len(routes), 4)
             for r in gravel.REDIRECTED:
                 got = (out / (gravel.GRAVEL_PREFIX + r)).read_bytes()
-                self.assertEqual(got, gravel.remap_jpk(a.read(stage[gravel.STAGE_PREFIX + r]), gravel.ROAD_CODES)[0])
+                codes = gravel.remap_jpk(a.read(stage[gravel.STAGE_PREFIX + r]), gravel.ROAD_CODES)[0]
+                self.assertEqual(got, gravel.bump_jpk(codes, routes)[0])
                 first[r] = got
             report = json.loads((out / "build-report.json").read_text())
             self.assertEqual(set(report["files"]), set(want))
@@ -223,6 +228,79 @@ class RoadLookTest(unittest.TestCase):
                     self.assertEqual(image(x), g, sid)
             else:
                 self.assertEqual(image(x), before[sid], sid)
+
+
+class DecalTest(unittest.TestCase):
+    def test_hide_decals(self):
+        """Asphalt decals (lines, patches and cracks, tyre marks) turn fully transparent: every DXT5 alpha block of
+        their diffuse map is zero, their colour blocks and every other texture stay as they were."""
+        import ptree
+        def tex(i, n):
+            blk = ptree.N("TEXTUREIMAGEBLOCK", [], [ptree.N("TEXTUREIMAGEBLOCKDATA", [], None, bytes(range(256)) * n)])
+            return ptree.N("TEXTURE", [("id", ptree.rs(i)), ("texelFormat", ptree.rs("dxt5_srgb"))], [blk])
+        root = ptree.N("LIBRARY", [], [tex("pke_decal_lines_d.tga", 2), tex("pke_decal_damage_d.tga", 1),
+                                          tex("pke_decal_bonus_d.tga", 1), tex("pke_decal_lines_n.tga", 1),
+                                          tex("pke_pk_bas_20_d.tga", 1)])
+        self.assertEqual(gravel.hide_decals(root), 3)
+        for t in root.of("TEXTURE"):
+            d = image(t)
+            blocks = [d[i:i + 16] for i in range(0, len(d), 16)]
+            if t.s("id") in gravel.HIDDEN_DECALS:
+                self.assertTrue(all(b[:8] == bytes(8) for b in blocks), t.s("id"))
+                self.assertEqual([b[8:] for b in blocks], [bytes(range(256))[i + 8:i + 16] for i in range(0, 256, 16)] * (len(d) // 256))
+            else:
+                self.assertEqual(d, bytes(range(256)) * (len(d) // 256))
+
+
+def gates_straight(n=40, half=4.0):
+    """A straight road along +x, 2 m gates, left side at +z."""
+    return [((x, 0.0, 0.0), (x, 0.0, half), (x, 0.0, -half)) for x in range(0, 2 * n, 2)]
+
+
+class BumpTest(unittest.TestCase):
+    def test_bump_field(self):
+        import numpy as np
+        x, z = np.meshgrid(np.arange(-500, 500, 0.7), np.arange(-500, 500, 0.7))
+        b = gravel.bump_height(x.ravel(), z.ravel())
+        self.assertTrue(np.array_equal(b, gravel.bump_height(x.ravel(), z.ravel())))
+        self.assertLessEqual(np.abs(b).max(), gravel.BUMP_MAX + 1e-9)
+        self.assertTrue(0.025 < b.std() < 0.045, b.std())
+        self.assertLess(abs(b.mean()), 0.005)
+
+    def test_road_weight(self):
+        import numpy as np
+        g = gates_straight()
+        pts = np.array([[30, 0.0], [30, 3.0], [30, -3.4], [30, 4.25], [30, 5.0], [30, 7.0], [200, 0.0]])
+        w = gravel.road_weight(pts[:, 0], pts[:, 1], g)
+        self.assertEqual(list(w[:3]), [1.0, 1.0, 1.0])
+        self.assertTrue(0.0 < w[3] < 1.0 and 0.0 < w[4] < w[3], w)
+        self.assertEqual(list(w[5:]), [0.0, 0.0])
+
+    @unittest.skipUnless(STAGE.exists(), "needs the built stage archive (PIKES_ROOT)")
+    def test_bump_stage_route(self):
+        import numpy as np, nefs_read
+        a = nefs_read.Archive(STAGE)
+        items = {i["path"]: i for i in a.items() if not i["is_dir"]}
+        d = a.read(items[gravel.STAGE_PREFIX + "route_0/track.jpk"])
+        g = gravel.route_gates([a.read(items[gravel.STAGE_PREFIX + "route_0/progress_track.xml"])])
+        out, n = gravel.bump_jpk(d, g)
+        self.assertEqual(len(out), len(d))
+        self.assertGreater(n, 100000)
+        before, after = gravel.jpk_vertices(d), gravel.jpk_vertices(out)
+        self.assertTrue(np.array_equal(before[:, [0, 2]], after[:, [0, 2]]))
+        dy = after[:, 1] - before[:, 1]
+        self.assertLessEqual(np.abs(dy).max(), gravel.BUMP_MAX + 1e-4)
+        far = gravel.road_weight(before[:, 0], before[:, 2], g) == 0
+        self.assertTrue(np.all(dy[far] == 0))
+        # vertices at the same place (shared by neighbouring leaves) move together: no seams
+        key = np.round(before[:, [0, 2]], 3)
+        _, inv = np.unique(key, axis=0, return_inverse=True)
+        spread = np.zeros(inv.max() + 1); lo = np.full(inv.max() + 1, 9.0); hi = np.full(inv.max() + 1, -9.0)
+        np.minimum.at(lo, inv.ravel(), dy); np.maximum.at(hi, inv.ravel(), dy)
+        self.assertLess((hi - lo).max(), 1e-3)
+        # every changed byte is a vertex height
+        changed = np.flatnonzero(np.frombuffer(out, np.uint8) != np.frombuffer(d, np.uint8))
+        self.assertTrue(set(changed.tolist()) <= gravel.height_bytes(d))
 
 
 class InputsTest(unittest.TestCase):

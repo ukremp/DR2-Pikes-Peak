@@ -1,9 +1,10 @@
 """Builds the gravel surface's files (gravel.py says what each one is). The stage archive itself is only read.
 
-  collision   ROOT/work/gravel/tracks/locations/usa/pikes_peak/gravel/route_N/track.jpk; build_data_archive.py packs
+  collision   ROOT/work/gravel/tracks/locations/usa/pikes_peak/gravel/route_N/track.jpk (gravel codes and road
+              bumps, gravel.py); build_data_archive.py packs
               them into pikes_frontend.nefs, and the plugin (E15) opens them instead of the stage's on gravel runs.
   road look   ROOT/pikes/usa__pikes_peak_gravel.nefs, an overlay holding the gravel tracksplit.pssg at the stage's
-              own path; the plugin mounts it on top of the stage archive for gravel runs only.
+              own path, with the asphalt decals hidden; the plugin mounts it on top of the stage archive for gravel runs only.
 
   python build_gravel.py [STAGE_ARCHIVE]     (default: ROOT/pikes/usa__pikes_peak.nefs; build_all.py passes the
                                               one its stage step has just built)
@@ -27,6 +28,14 @@ OVERLAY_NAME = "usa__pikes_peak_gravel.nefs"
 OVERLAY = POC / "pikes" / OVERLAY_NAME
 
 
+def stage_routes(arch):
+    """The gates of every route's progress_track.xml in the stage archive (the road the bumps go on)."""
+    items = {it["path"]: it for it in arch.items() if not it["is_dir"]}
+    xmls = [arch.read(items[p]) for p in sorted(items)
+            if p.startswith(gravel.STAGE_PREFIX + "route_") and p.endswith("/progress_track.xml")]
+    return gravel.route_gates(xmls)
+
+
 def write_overlay(path, files, head):
     """nefs_write with the stage archive's key; written under its final name (the header names its own volume)."""
     path = pathlib.Path(path)
@@ -47,9 +56,11 @@ def main(argv=None, out=OUT, src=SRC, overlay=OVERLAY):
     stage = pathlib.Path(argv[0]) if argv else STAGE
     arch = nefs_read.Archive(stage)
     items = {it["path"]: it for it in arch.items() if not it["is_dir"]}
-    files, codes = {}, {}
+    files, codes, bumped = {}, {}, {}
+    routes = stage_routes(arch)
     for rel in gravel.REDIRECTED:
         data, counts = gravel.remap_jpk(arch.read(items[gravel.STAGE_PREFIX + rel]), gravel.ROAD_CODES)
+        data, bumped[rel.split("/")[0]] = gravel.bump_jpk(data, routes)
         files[gravel.GRAVEL_PREFIX + rel] = data
         codes[rel.split("/")[0]] = {k.decode(): v for k, v in sorted(counts.items())}
     if (out / "tracks").exists():
@@ -60,11 +71,13 @@ def main(argv=None, out=OUT, src=SRC, overlay=OVERLAY):
         tmp = t.with_name(t.name + ".part")
         tmp.write_bytes(data)
         os.replace(tmp, t)
-    report = {"files": {p: hashlib.sha256(d).hexdigest() for p, d in sorted(files.items())}, "codes": codes}
+    report = {"files": {p: hashlib.sha256(d).hexdigest() for p, d in sorted(files.items())}, "codes": codes,
+              "bumped_vertices": bumped}
     if src is not None:
         root, schema = ptree.parse(arch.read(items[gravel.STAGE_PREFIX + "tracksplit.pssg"]))
         dr1 = ptree.parse(pathlib.Path(src).read_bytes())[0]
         stats = gravel.substitute(root, dr1)
+        stats["decals hidden"] = gravel.hide_decals(root)
         report["textures"] = dict(gravel.texture_map({t.s("id") for t in root.of("TEXTURE")},
                                                      {t.s("id") for t in dr1.of("TEXTURE")}))
         tracksplit = ptree.serialize(root, schema)
