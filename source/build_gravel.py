@@ -5,7 +5,7 @@
               them into pikes_frontend.nefs, and the plugin (E15) opens them instead of the stage's on gravel runs.
   road look   ROOT/pikes/usa__pikes_peak_gravel.nefs, an overlay holding the gravel tracksplit.pssg (gravel textures,
               asphalt decals hidden, verge edges filled) and every route_N/routesplit.pssg, all at the stage's own
-              paths and with gravel's wet look; the plugin mounts it on top of the stage archive for gravel runs only.
+              paths and with stock DR2's road rain bytes; the plugin mounts it on top of the stage archive for gravel runs only.
 
   python build_gravel.py [STAGE_ARCHIVE]     (default: ROOT/pikes/usa__pikes_peak.nefs; build_all.py passes the
                                               one its stage step has just built)
@@ -80,7 +80,7 @@ def main(argv=None, out=OUT, src=SRC, overlay=OVERLAY):
         stats = gravel.substitute(root, dr1)
         stats["decals hidden"] = gravel.hide_decals(root)
         stats["verge edges filled"] = gravel.fill_verges(root)
-        stats["wet like gravel"] = gravel.gravel_wet(root)
+        stats["road vertices rained on"] = gravel.road_rain(root)
         report["textures"] = dict(gravel.texture_map({t.s("id") for t in root.of("TEXTURE")},
                                                      {t.s("id") for t in dr1.of("TEXTURE")}))
         tracksplit = ptree.serialize(root, schema)
@@ -90,7 +90,7 @@ def main(argv=None, out=OUT, src=SRC, overlay=OVERLAY):
         layers = {gravel.STAGE_PREFIX + "tracksplit.pssg": tracksplit}
         for p in sorted(p for p in items if p.startswith(gravel.STAGE_PREFIX) and p.endswith("/routesplit.pssg")):
             r, sch = ptree.parse(arch.read(items[p]))      # each route's road meshes carry their own materials
-            stats["wet like gravel"] += gravel.gravel_wet(r)
+            stats["road vertices rained on"] += gravel.road_rain(r)
             layers[p] = ptree.serialize(r, sch)
             del r
         write_overlay(overlay, layers, head)
