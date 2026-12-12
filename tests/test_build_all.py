@@ -445,7 +445,8 @@ class FakeChain:
             assert src.is_file(), "read a deleted archive: %s" % src
             touch(dst)
         elif name in ("build_trees.py", "build_forestmap.py", "build_roadside.py", "build_resets.py",
-                      "widen_rest.py", "build_lighting.py", "build_frontend_assets.py", "build_data_archive.py"):
+                      "widen_rest.py", "build_lighting.py", "build_frontend_assets.py", "build_gravel.py",
+                      "build_data_archive.py"):
             arch = next(pathlib.Path(a) for a in args if str(a).endswith(".nefs"))
             assert arch.is_file(), "read a deleted archive: %s" % arch
             if name == "build_data_archive.py":
@@ -508,7 +509,8 @@ class FlowTest(unittest.TestCase):
             "PROGRESS 1 6 extract inputs",
             "PROGRESS 2 6 base convert", "PROGRESS 2 6 base pack", "PROGRESS 2 6 base location",
             "PROGRESS 3 6 stage resets", "PROGRESS 3 6 stage trees", "PROGRESS 3 6 stage objects",
-            "PROGRESS 4 6 frontend assets", "PROGRESS 4 6 frontend catalogue", "PROGRESS 4 6 frontend archive",
+            "PROGRESS 4 6 frontend assets", "PROGRESS 4 6 frontend catalogue", "PROGRESS 4 6 frontend gravel",
+            "PROGRESS 4 6 frontend archive",
             "PROGRESS 5 6 menus build",
             "PROGRESS 6 6 check hashes"])
         self.assertRegex(lines[-1], r"^RESULT ok \d+$")
@@ -529,6 +531,7 @@ class FlowTest(unittest.TestCase):
         args = {c[0]: c[1:] for c in chain.calls}
         self.assertIn(trees, args["build_lighting.py"])
         self.assertEqual(args["build_frontend_assets.py"], (stage,))
+        self.assertEqual(args["build_gravel.py"], (stage,))
         self.assertEqual(args["build_data_archive.py"], (stage,))
         menus.assert_called_once_with(root / "work" / "live_system", root / "menu")
         # intermediates gone, outputs kept

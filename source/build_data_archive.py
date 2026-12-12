@@ -3,6 +3,7 @@
                                            region and routes)
   frontend/...                             work/frontend_assets/frontend/** (build_frontend_assets.py: both
                                            location bundles with the Pikes pictures, loading screens, maps)
+  tracks/locations/usa/pikes_peak/gravel/... work/gravel/tracks/** (build_gravel.py: the files gravel runs load)
 The header key and user bytes come from the Pikes stage archive:
 
   python build_data_archive.py [STAGE_ARCHIVE]     (default: ROOT/pikes/usa__pikes_peak.nefs; build_all.py
@@ -19,6 +20,7 @@ POC = paths.ROOT
 OUT = POC / "pikes_frontend.nefs"
 ASSETS = POC / "work" / "frontend_assets"
 CATALOGUE = POC / "work" / "catalogue" / "base.ctpk"
+GRAVEL = POC / "work" / "gravel"
 KEY_SOURCE = POC / "pikes" / "usa__pikes_peak.nefs"      # any plain archive: header key and user bytes
 
 
@@ -30,6 +32,9 @@ def main(argv=None):
     for p in sorted((ASSETS / "frontend").rglob("*")):
         if p.is_file():
             files[p.relative_to(ASSETS).as_posix()] = p.read_bytes()
+    for p in sorted((GRAVEL / "tracks").rglob("*")):
+        if p.is_file():
+            files[p.relative_to(GRAVEL).as_posix()] = p.read_bytes()
     tmp = POC / "work" / "tmp" / OUT.name                    # final file name: the header names its own volume
     tmp.parent.mkdir(parents=True, exist_ok=True)
     info = nefs_write.write(tmp, files, key_hex=head[0x24:0x64], user_tail=head[0x70:0x80])

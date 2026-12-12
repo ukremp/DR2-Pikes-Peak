@@ -12,7 +12,7 @@
               ran in the same command)
     stage     rebuild_pikes' stages (grass + crowds + walls, trees + forest map, roadside objects + lighting)
               -> ROOT\\pikes\\usa__pikes_peak.nefs
-    frontend  build_frontend_assets, build_catalogue, build_data_archive -> ROOT\\pikes_frontend.nefs; they read
+    frontend  build_frontend_assets, build_catalogue, build_gravel, build_data_archive -> ROOT\\pikes_frontend.nefs; they read
               this run's stage archive
     menus     work\\live_system from the player's game_1.dat (extracted again here, so Repair can run this step
               alone), then build_menu.build -> ROOT\\menu
@@ -88,7 +88,7 @@ SAMPLE_SECONDS = 2
 STALE_TERRAIN = pathlib.PurePosixPath("work/grass/pikes_tracksplit.pssg")   # build_heightfield's copy of base's
 # (part, script, reads the stage archive)
 FRONTEND = (("assets", "build_frontend_assets.py", True), ("catalogue", "build_catalogue.py", False),
-            ("archive", "build_data_archive.py", True))
+            ("gravel", "build_gravel.py", True), ("archive", "build_data_archive.py", True))
 
 # ---------------------------------------------------------------- the game files the build reads directly
 # Source: the traced builds of the friends-installer plan, Task 4 (task-4-report.md, "2. Audit of every direct game

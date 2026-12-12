@@ -81,5 +81,34 @@ class RemapTest(unittest.TestCase):
         self.assertEqual(use[b"GMD+"], gravel.code_use(src)[b"GMD+"] + sum(counts.values()))
 
 
+class BuildTest(unittest.TestCase):
+    def test_frontend_parts_order(self):
+        import build_all
+        self.assertEqual([p for p, _, _ in build_all.FRONTEND], ["assets", "catalogue", "gravel", "archive"])
+        self.assertEqual(dict((p, (s, r)) for p, s, r in build_all.FRONTEND)["gravel"], ("build_gravel.py", True))
+
+    @unittest.skipUnless(STAGE.exists(), "needs the built stage archive (PIKES_ROOT)")
+    def test_build_gravel_outputs(self):
+        import tempfile, json, nefs_read, build_gravel
+        a = nefs_read.Archive(STAGE)
+        stage = {i["path"]: i for i in a.items()}
+        with tempfile.TemporaryDirectory(dir=paths.ROOT / "work") as t:
+            out = pathlib.Path(t)
+            build_gravel.main([str(STAGE)], out=out)
+            files = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())
+            want = sorted(gravel.GRAVEL_PREFIX + r for r in gravel.REDIRECTED)
+            self.assertEqual(files, sorted(want + ["build-report.json"]))
+            first = {}
+            for r in gravel.REDIRECTED:
+                got = (out / (gravel.GRAVEL_PREFIX + r)).read_bytes()
+                self.assertEqual(got, gravel.remap_jpk(a.read(stage[gravel.STAGE_PREFIX + r]), gravel.ROAD_CODES)[0])
+                first[r] = got
+            report = json.loads((out / "build-report.json").read_text())
+            self.assertEqual(set(report["files"]), set(want))
+            build_gravel.main([str(STAGE)], out=out)
+            for r in gravel.REDIRECTED:
+                self.assertEqual((out / (gravel.GRAVEL_PREFIX + r)).read_bytes(), first[r])
+
+
 if __name__ == "__main__":
     unittest.main()
