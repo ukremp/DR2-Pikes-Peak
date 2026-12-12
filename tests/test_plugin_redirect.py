@@ -55,6 +55,18 @@ class RedirectTest(unittest.TestCase):
                            ((1, 1, 1), "1"), ((1, 0, 1), "0")):
             self.assertEqual(self.run_h("road", *args), want, args)
 
+    def test_overlay_reload(self):
+        # location mounted, overlay mounted, gravel wanted -> remount the location
+        for args, want in (((1, 1, 0), "1"), ((1, 0, 1), "1"), ((1, 1, 1), "0"), ((1, 0, 0), "0"),
+                           ((0, 0, 1), "0"), ((0, 0, 0), "0"), ((0, 1, 0), "0")):
+            self.assertEqual(self.run_h("reload", *args), want, args)
+
+    def test_pop_overlay_first(self):
+        # top of the archive stack, the overlay, the archive the game expects to pop (0 = whatever is on top)
+        for args, want in (((5, 5, 0), "1"), ((5, 5, 7), "1"), ((5, 5, 5), "0"), ((6, 5, 0), "0"),
+                           ((5, 0, 0), "0"), ((0, 0, 0), "0")):
+            self.assertEqual(self.run_h("popfirst", *args), want, args)
+
 
 if __name__ == "__main__":
     unittest.main()

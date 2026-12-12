@@ -350,6 +350,72 @@ static void mount_frontend(void *a, const char *when)
          (unsigned long long)g_frontend_handle);
 }
 
+/* E16: the gravel overlay (pikes/usa__pikes_peak_gravel.nefs: tracksplit.pssg and the route_N/routesplit.pssg files
+ * with the gravel road look, at the stage's own paths). Big level files are read straight from the mounted archives,
+ * not through the file open the jpk redirect uses, so gravel runs mount the overlay right above the Pikes location
+ * archive, where the last mount wins. The game's location loader (0x505ae0) keeps a list of what it mounted and pops
+ * one archive per entry it unloads (0x822d90); it keeps the location mounted from one run to the next. */
+#define RVA_LOC_LOADER 0x505ae0   /* (loader): desired entries at +0x80 (list head, next at +8), path at entry+0x58,
+                                   * entry+0x14 bit 4 = remount this entry and everything after it */
+#define RVA_ARCH_POP   0x822d90   /* (fs, expected or 0) -> 0: pops the top archive of fs+0x38's vector */
+#define GRAVEL_OVERLAY_FILE "pikes\\usa__pikes_peak_gravel.nefs"
+#define GRAVEL_OVERLAY_GAME "00000000:/_pikes_peak_poc/pikes/usa__pikes_peak_gravel.nefs"
+static volatile LONG g_gravel;          /* this run's surface (set at the Time Trial confirm, cleared at the main menu) */
+static void *g_loc_arch, *g_overlay_arch;
+static uint8_t *g_remount_entry;        /* the loader entry the plugin marked for a remount */
+typedef int (*arch_pop_fn)(void *fs, void *expected);
+static arch_pop_fn o_arch_pop;
+typedef void (*loc_loader_fn)(uint8_t *self);
+static loc_loader_fn o_loc_loader;
+
+static void *archive_top(void *fs)
+{
+    uint8_t *vec = (uint8_t *)rd64((uint8_t *)fs + 0x38);
+    uint64_t b = vec ? rd64(vec + 8) : 0, e = vec ? rd64(vec + 0x10) : 0;
+    return b && e > b ? (void *)rd64((void *)(e - 8)) : NULL;
+}
+
+static int hk_arch_pop(void *fs, void *expected)
+{
+    if (fs && fs == g_mount_fs && pikes_pop_overlay_first(archive_top(fs), g_overlay_arch, expected)) {
+        int r0 = o_arch_pop(fs, g_overlay_arch);
+        logf("gravel overlay unmounted -> %d", r0);
+        if (r0 == 0) g_overlay_arch = NULL;
+    }
+    void *top = fs && fs == g_mount_fs ? archive_top(fs) : NULL;
+    int r = o_arch_pop(fs, expected);
+    if (r == 0 && top && top == g_loc_arch) { g_loc_arch = NULL; logf("Pikes location archive unmounted"); }
+    return r;
+}
+
+static void hk_loc_loader(uint8_t *self)
+{
+    if (self && o_arch_pop && g_pikes_session && !g_remount_entry &&
+        pikes_overlay_reload(g_loc_arch != NULL, g_overlay_arch != NULL, g_gravel != 0)) {
+        uint8_t *head = self + 0x80;
+        int k = 0;
+        for (uint8_t *n = (uint8_t *)rd64(self + 0x88); n && n != head && k < 256; n = (uint8_t *)rd64(n + 8), k++) {
+            char path[200];
+            if (!strstr(str_at(n + 0x58, path, sizeof path), PIKES_ARCHIVE_GAME) || !readable(n + 0x14, 1)) continue;
+            n[0x14] |= 4;
+            g_remount_entry = n;
+            logf("Pikes surface changed to %s: the location archive is remounted for this run", g_gravel ? "Gravel" : "Tarmac");
+            break;
+        }
+    }
+    o_loc_loader(self);
+}
+
+static void mount_gravel_overlay(void *fs, uint64_t c, uint64_t e)
+{
+    char file[MAX_PATH]; snprintf(file, sizeof file, "%s" GRAVEL_OVERLAY_FILE, g_dir);
+    if (GetFileAttributesA(file) == INVALID_FILE_ATTRIBUTES) { logf("gravel overlay: %s not found; road looks like tarmac", file); return; }
+    void *arch = NULL;
+    uint64_t r = o_mount_b(fs, GRAVEL_OVERLAY_GAME, c, (uint64_t)&arch, e);
+    if (r == 0 && arch) g_overlay_arch = arch;
+    logf("gravel overlay mounted -> %llu", (unsigned long long)r);
+}
+
 static uint64_t hk_mount_b(void *a, const char *name, uint64_t c, uint64_t d, uint64_t e)
 {
     char s[200];
@@ -357,7 +423,14 @@ static uint64_t hk_mount_b(void *a, const char *name, uint64_t c, uint64_t d, ui
     int is_game = g_frontend_archive && strstr(s, "/game/game.nefs") != NULL;
     if (is_game) g_mount_fs = a;
     if (is_game && g_frontend_order == 1) mount_frontend(a, "before game.nefs");
+    int is_pikes = strstr(s, PIKES_ARCHIVE_GAME) != NULL;
+    if (is_pikes && g_remount_entry) { g_remount_entry[0x14] &= (uint8_t)~4; g_remount_entry = NULL; }
     uint64_t r = o_mount_b(a, pikes_redirect(name, s), c, d, e);
+    if (is_pikes && r == 0 && d) {
+        g_loc_arch = (void *)rd64((void *)d);
+        g_overlay_arch = NULL;
+        if (a == g_mount_fs && o_arch_pop && o_loc_loader && g_gravel && g_pikes_session) mount_gravel_overlay(a, c, e);
+    }
     if (g_log_mounts) logf("mount B %s (args %llx %llx %llx) -> %llu", s, (unsigned long long)c, (unsigned long long)d,
                            (unsigned long long)e, (unsigned long long)r);
     if (is_game && g_frontend_order == 2) mount_frontend(a, "after game.nefs");
@@ -409,7 +482,7 @@ static const char *const PIKES_SURFACE_NAME[2] = {"Clear, dry", "Cloudy, wet"};
 static int g_last_time = 1, g_last_surface = 0;
 /* E15: Surface. g_gravel is this run's choice (set at the Time Trial confirm, cleared at the main menu). */
 static int g_last_road = 0, g_gravel_enabled = 1, g_diag_vfs = 0;
-static volatile LONG g_gravel, g_gravel_logged;
+static volatile LONG g_gravel_logged;
 static const char *const PIKES_ROAD_NAME[2] = {"Tarmac", "Gravel"};
 static void remember_road(int r)
 {
@@ -588,6 +661,7 @@ static void hk_menu_enter(void *self, void *arg)
     if (InterlockedExchange(&g_pikes_session, 0)) logf("main menu: Pikes Peak session ended");
     if (g_cd_muted) codriver_mute(0, "main menu");
     InterlockedExchange(&g_gravel, 0);
+    g_remount_entry = NULL;
     o_menu_enter(self, arg);
 }
 
@@ -1158,7 +1232,7 @@ static void start(HMODULE self)
     g_log_ready = 1;
     g_base = (uint8_t *)GetModuleHandleA(NULL);
     (void)self;
-    logf("---- Pikes Peak plugin E15 (gravel surface), game image %p", g_base);
+    logf("---- Pikes Peak plugin E16 (gravel surface and road look), game image %p", g_base);
     if (!game_supported()) { logf("unsupported executable; plugin inactive (XInput still forwarded)"); return; }
     read_config();
     if (GetPrivateProfileIntA("menu", "enabled", 1, g_ini)) {
@@ -1185,6 +1259,13 @@ static void start(HMODULE self)
     o_mount_a = (mount_fn)detour(RVA_MOUNT_A, mount_head, 6, (void *)hk_mount_a, "mount_a");
     o_mount_b = (mount_fn)detour(RVA_MOUNT_B, mount_head, 6, (void *)hk_mount_b, "mount_b");
     if (!o_mount_a || !o_mount_b) logf("WARNING: mount hooks incomplete");
+    if (g_gravel_enabled && o_mount_b) {
+        static const uint8_t pop_head[5] = {0x48, 0x89, 0x74, 0x24, 0x18};                    /* mov [rsp+18h],rsi */
+        static const uint8_t loader_head[5] = {0x40, 0x55, 0x56, 0x41, 0x55};                 /* push rbp; push rsi; push r13 */
+        o_arch_pop = (arch_pop_fn)detour(RVA_ARCH_POP, pop_head, 5, (void *)hk_arch_pop, "archive_pop");
+        if (o_arch_pop) o_loc_loader = (loc_loader_fn)detour(RVA_LOC_LOADER, loader_head, 5, (void *)hk_loc_loader, "location_loader");
+        if (!o_arch_pop || !o_loc_loader) logf("WARNING: gravel road look off (unmount hooks missing); gravel runs look like tarmac");
+    }
     static const uint8_t exe_head[10] = {0x48, 0x89, 0x6C, 0x24, 0x20, 0x56, 0x41, 0x54, 0x41, 0x57}; /* mov [rsp+20h],rbp; push rsi; push r12; push r15 */
     o_mount_exe = (mount_exe_fn)detour(RVA_MOUNT_EXE, exe_head, 10, (void *)hk_mount_exe, "mount_exe");
     static const uint8_t check_head[11] = {0x48, 0x8B, 0xC4, 0x56, 0x48, 0x81, 0xEC, 0x50, 0x01, 0x00, 0x00}; /* mov rax,rsp; push rsi; sub rsp,150h */

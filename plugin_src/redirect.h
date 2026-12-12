@@ -47,4 +47,19 @@ static int pikes_road_choice(int readable, int index, int enabled)
 {
     return readable && index == 1 && enabled;
 }
+
+/* The gravel overlay sits on the archive stack right above the Pikes location archive. The game keeps the location
+ * mounted from one Pikes run to the next, so when this run's surface differs from what is mounted, the plugin makes
+ * the game remount the location (and the overlay with it, or without it). */
+static int pikes_overlay_reload(int location_mounted, int overlay_mounted, int gravel_wanted)
+{
+    return location_mounted && !overlay_mounted != !gravel_wanted;
+}
+
+/* The game pops one archive per entry it unloads and knows nothing of the overlay: when the overlay is on top and the
+ * game means some other archive (or whatever is on top), the overlay goes first, so the game's pop lands on its own. */
+static int pikes_pop_overlay_first(const void *top, const void *overlay, const void *expected)
+{
+    return overlay && top == overlay && expected != overlay;
+}
 #endif
