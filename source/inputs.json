@@ -250,6 +250,17 @@
   "sha256": "66DC7EB42B050985D6E96719927DB1290412BA457FBB18CB3172B0D89EFB241E"
  },
  {
+  "out": "work/gravel_src/dr1_gravel_tracksplit.pssg",
+  "game": "dr1",
+  "source": "tracks/locations/usa/pikes_peak_historic_02/tracksplit.pssg",
+  "entry": null,
+  "method": "copy",
+  "params": {
+   "gunzip": true
+  },
+  "sha256": "E6EF09D3785C80B170A5D9C097412054379ECE1302F2DA69C30FD0735AC1B1AB"
+ },
+ {
   "out": "cache/dr2_shaderpack.pssg",
   "game": "dr2",
   "source": "game/game_1.dat",

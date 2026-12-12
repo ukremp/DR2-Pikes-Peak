@@ -126,7 +126,8 @@ _DR2_LOCATIONS = [   # archive stem, display name (language_eng.lng), steps; the
 GAME_FILES = (
     [("dr1", "drt.exe", "DiRT Rally", ("extract",)),                     # game.bin's header (pictures)
      ("dr1", "game.bin", "DiRT Rally", ("extract",)),
-     ("dr1", _PP + "tracksplit.pssg", "DiRT Rally, Pikes Peak", ("extract",))]
+     ("dr1", _PP + "tracksplit.pssg", "DiRT Rally, Pikes Peak", ("extract",)),
+     ("dr1", "tracks/locations/usa/pikes_peak_historic_02/tracksplit.pssg", "DiRT Rally, Pikes Peak", ("extract",))]
     + [("dr1", _PP + f, "DiRT Rally, Pikes Peak", ("base",)) for f in _DR1_BASE]
     + [("dr1", _PP + f, "DiRT Rally, Pikes Peak", ("base", "stage")) for f in _DR1_BOTH]
     + [("dr1", _PP + f, "DiRT Rally, Pikes Peak", ("stage",)) for f in _DR1_STAGE]
@@ -475,6 +476,8 @@ class Build:
         for part, script, reads_stage in FRONTEND:
             self.progress("frontend", part)
             rebuild_pikes.run(SRC / script, *([stage] if reads_stage else []))
+        if not self.keep:
+            self.remove(self.root / "work" / "gravel_src")   # extract_inputs' DR1 gravel tracksplit (build_gravel)
 
     def step_menus(self):
         self.progress("menus", "build")

@@ -12,6 +12,11 @@ import paths  # noqa: E402
 import gravel  # noqa: E402
 
 STAGE = paths.ROOT / "pikes" / "usa__pikes_peak.nefs"
+DR1_PP = None
+try:
+    DR1_PP = paths.DR1 / "tracks" / "locations" / "usa"
+except SystemExit:
+    pass
 
 
 def leaf(codes, body=b"\x11" * 40):
@@ -87,6 +92,28 @@ class BuildTest(unittest.TestCase):
         self.assertEqual([p for p, _, _ in build_all.FRONTEND], ["assets", "catalogue", "gravel", "archive"])
         self.assertEqual(dict((p, (s, r)) for p, s, r in build_all.FRONTEND)["gravel"], ("build_gravel.py", True))
 
+    @unittest.skipUnless(STAGE.exists() and DR1_PP and (DR1_PP / "pikes_peak_historic_02").is_dir(),
+                         "needs the stage archive and DiRT Rally's Pikes folders")
+    def test_build_gravel_overlay(self):
+        import tempfile, gzip, struct, nefs_read, ptree, build_gravel
+        with tempfile.TemporaryDirectory(dir=paths.ROOT / "work") as t:
+            t = pathlib.Path(t)
+            src = t / "dr1_gravel_tracksplit.pssg"
+            src.write_bytes(gzip.decompress((DR1_PP / "pikes_peak_historic_02" / "tracksplit.pssg").read_bytes()))
+            ov = t / "pikes" / build_gravel.OVERLAY_NAME
+            build_gravel.main([str(STAGE)], out=t / "out", src=src, overlay=ov)
+            a = nefs_read.Archive(ov)
+            items = [i for i in a.items() if not i["is_dir"]]
+            self.assertEqual([i["path"] for i in items], [gravel.STAGE_PREFIX + "tracksplit.pssg"])
+            self.assertEqual(a.name(struct.unpack_from("<QII", a.h, a.p5)[1]), build_gravel.OVERLAY_NAME)
+            root = ptree.parse(a.read(items[0]))[0]
+            tex = {x.s("id"): image(x) for x in root.of("TEXTURE")}
+            grav = {x.s("id"): x for x in ptree.parse(src.read_bytes())[0].of("TEXTURE")}
+            self.assertEqual(tex["pke_pk_col_05_d.tga"], image(grav["pke_pk_historic_02_col_05_d.tga"]))
+            first = ov.read_bytes()
+            build_gravel.main([str(STAGE)], out=t / "out", src=src, overlay=ov)
+            self.assertEqual(ov.read_bytes(), first)
+
     @unittest.skipUnless(STAGE.exists(), "needs the built stage archive (PIKES_ROOT)")
     def test_build_gravel_outputs(self):
         import tempfile, json, nefs_read, build_gravel
@@ -94,7 +121,7 @@ class BuildTest(unittest.TestCase):
         stage = {i["path"]: i for i in a.items()}
         with tempfile.TemporaryDirectory(dir=paths.ROOT / "work") as t:
             out = pathlib.Path(t)
-            build_gravel.main([str(STAGE)], out=out)
+            build_gravel.main([str(STAGE)], out=out, src=None)
             files = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())
             want = sorted(gravel.GRAVEL_PREFIX + r for r in gravel.REDIRECTED)
             self.assertEqual(files, sorted(want + ["build-report.json"]))
@@ -105,9 +132,98 @@ class BuildTest(unittest.TestCase):
                 first[r] = got
             report = json.loads((out / "build-report.json").read_text())
             self.assertEqual(set(report["files"]), set(want))
-            build_gravel.main([str(STAGE)], out=out)
+            build_gravel.main([str(STAGE)], out=out, src=None)
             for r in gravel.REDIRECTED:
                 self.assertEqual((out / (gravel.GRAVEL_PREFIX + r)).read_bytes(), first[r])
+
+
+_TREES = {}
+
+
+def trees():
+    """(stage tracksplit, DR1 tarmac tracksplit, DR1 gravel tracksplit) trees, parsed once."""
+    if not _TREES:
+        import copy, gzip, ptree, nefs_read
+        a = nefs_read.Archive(STAGE)
+        it = next(i for i in a.items() if i["path"] == gravel.STAGE_PREFIX + "tracksplit.pssg")
+        _TREES["stage"] = ptree.parse(a.read(it))[0]
+        for k, v in (("tarmac", "pikes_peak"), ("gravel", "pikes_peak_historic_02")):
+            _TREES[k] = ptree.parse(gzip.decompress((DR1_PP / v / "tracksplit.pssg").read_bytes()))[0]
+    return _TREES
+
+
+def image(t):
+    return bytes(next(k for k in t.kids if k.t == "TEXTUREIMAGEBLOCK").kids[0].data)
+
+
+class RoadLookTest(unittest.TestCase):
+    def test_texture_map_rule(self):
+        stage = ["pke_pk_bas_33a_d.tga", "pke_pk_bas_33a_n.tga", "pke_pk_col_30_d.tga", "pke_pk_col_05_d.tga",
+                 "pke_pk_bas_07_d.tga", "pke_pk_bas_02_d.tga", "pke_pk_col_04_d.tga", "rock_d.tga"]
+        grav = ["pke_pk_h2_bas_33a_d.tga", "pke_pk_h2_bas_33a_n.tga", "pke_pk_historic_col_30_d.tga",
+                "pke_pk_historic_02_col_05_d.tga", "pke_pk_bas_07_d.tga", "pke_pk_historic_02_col_30_d.tga"]
+        self.assertEqual(dict(gravel.texture_map(stage, grav)), {
+            "pke_pk_bas_33a_d.tga": "pke_pk_h2_bas_33a_d.tga", "pke_pk_bas_33a_n.tga": "pke_pk_h2_bas_33a_n.tga",
+            "pke_pk_col_30_d.tga": "pke_pk_historic_col_30_d.tga", "pke_pk_col_05_d.tga": "pke_pk_historic_02_col_05_d.tga",
+            "pke_pk_bas_07_d.tga": "pke_pk_bas_07_d.tga"})
+
+    @unittest.skipUnless(STAGE.exists() and DR1_PP and (DR1_PP / "pikes_peak_historic_02").is_dir(),
+                         "needs the stage archive and DiRT Rally's Pikes folders")
+    def test_convert_texture_matches_stage(self):
+        t = trees()
+        st = {x.s("id"): x for x in t["stage"].of("TEXTURE")}
+        tm = {x.s("id"): x for x in t["tarmac"].of("TEXTURE")}
+        st_sc = {n.s("id"): n for n in t["stage"].of("PNTEXTURESCALING") if n.get("scale") is not None}
+        tm_sc = {n.s("id"): n for n in t["tarmac"].of("PNTEXTURESCALING") if n.get("scale") is not None}
+        mapped = [sid for sid, _ in gravel.texture_map(st, {x.s("id") for x in t["gravel"].of("TEXTURE")})]
+        self.assertGreater(len(mapped), 60)
+        for sid in mapped:
+            ref = gravel._scaling_ref(st[sid])
+            x = gravel.clone(tm[sid])
+            gravel.convert_texture(x, gravel.is_rough(st[sid]), ref is not None)
+            self.assertEqual(x.attrs, st[sid].attrs, sid)
+            self.assertEqual(image(x), image(st[sid]), sid)
+            if ref:
+                sc = gravel.clone(tm_sc[ref]); gravel.convert_scaling(sc)
+                self.assertEqual((sc.get("scale"), sc.get("min")), (st_sc[ref].get("scale"), st_sc[ref].get("min")), ref)
+
+    @unittest.skipUnless(STAGE.exists() and DR1_PP and (DR1_PP / "pikes_peak_historic_02").is_dir(),
+                         "needs the stage archive and DiRT Rally's Pikes folders")
+    def test_substitute_keeps_ids(self):
+        import ptree, nefs_read
+        t = trees()
+        a = nefs_read.Archive(STAGE)
+        it = next(i for i in a.items() if i["path"] == gravel.STAGE_PREFIX + "tracksplit.pssg")
+        stage = ptree.parse(a.read(it))[0]
+        before = {x.s("id"): image(x) for x in stage.of("TEXTURE")}
+        gr = {x.s("id"): x for x in t["gravel"].of("TEXTURE")}
+        pairs = dict(gravel.texture_map(before, gr))
+        stats = gravel.substitute(stage, t["gravel"])
+        self.assertEqual(stats["texture replaced"], len(pairs))
+        after = {x.s("id"): x for x in stage.of("TEXTURE")}
+        self.assertEqual(set(after), set(before))
+        for sid, x in after.items():
+            if sid in pairs:
+                self.assertEqual(x.s("texelFormat").split("_")[0], gr[pairs[sid]].s("texelFormat"), sid)
+                g = image(gr[pairs[sid]])
+                self.assertEqual(len(image(x)), len(g), sid)
+                if not gravel.is_rough(x):
+                    self.assertEqual(image(x), g, sid)
+            else:
+                self.assertEqual(image(x), before[sid], sid)
+
+
+class InputsTest(unittest.TestCase):
+    def test_gravel_input_declared(self):
+        import extract_inputs, build_all
+        e = [x for x in extract_inputs.load() if x["out"] == "work/gravel_src/dr1_gravel_tracksplit.pssg"]
+        self.assertEqual(len(e), 1)
+        self.assertEqual({k: e[0][k] for k in ("game", "source", "entry", "method", "params", "sha256")},
+                         {"game": "dr1", "source": "tracks/locations/usa/pikes_peak_historic_02/tracksplit.pssg",
+                          "entry": None, "method": "copy", "params": {"gunzip": True},
+                          "sha256": "E6EF09D3785C80B170A5D9C097412054379ECE1302F2DA69C30FD0735AC1B1AB"})
+        self.assertIn(("dr1", "tracks/locations/usa/pikes_peak_historic_02/tracksplit.pssg", "DiRT Rally, Pikes Peak",
+                       ("extract",)), build_all.GAME_FILES)
 
 
 if __name__ == "__main__":
