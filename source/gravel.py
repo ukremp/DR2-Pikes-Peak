@@ -218,6 +218,37 @@ def hide_decals(root):
     return n
 
 
+# ---------------------------------------------------------------- verge edges
+# Many of DiRT Rally's verge textures (pke_pk_bas_X, 1024 px wide) end on the right in a band of the asphalt road edge,
+# some with a concrete gutter. On the gravel road that band reads as a grey kerb, so gravel runs fill it with the
+# verge's own dirt, mirrored from just inside it. Value: the band's first column at 1024 px (measured on the textures).
+VERGE_EDGES = {"05": 960, "06": 960, "07": 960, "08": 832, "09": 960, "10": 640, "14": 704, "17": 960, "26": 640,
+               "27": 944, "28": 960, "46": 960}
+
+
+def fill_verges(root):
+    """Fills the VERGE_EDGES band of those diffuse and normal maps in the tree, in place. Returns how many maps."""
+    n = 0
+    for t in root.of("TEXTURE"):
+        m = re.fullmatch(r"pke_pk_bas_(\w+?)_([dn])\.tga", t.s("id"))
+        if not m or m.group(1) not in VERGE_EDGES:
+            continue
+        assert t.s("texelFormat").startswith("dxt5"), t.s("id")
+        node = _image(t)
+        a = np.frombuffer(bytes(node.data), np.uint8).reshape(-1, 16).copy()
+        w, h, off = t.u("width"), t.u("height"), 0
+        for level in range(t.u("numberMipMapLevels")):
+            bw, bh = max(1, (w >> level) // 4), max(1, (h >> level) // 4)
+            if bw >= 4:                          # smaller mips are left alone (their padding is not known)
+                blk = a[off:off + bw * bh].reshape(bh, bw, 16)
+                cb = VERGE_EDGES[m.group(1)] * bw // 1024
+                blk[:, cb:] = blk[:, 2 * cb - bw:cb][:, ::-1]
+            off += bw * bh
+        node.data = a.tobytes()
+        n += 1
+    return n
+
+
 # ---------------------------------------------------------------- dips and bumps
 # Pikes' road is smooth asphalt geometry; gravel stages roll. Gravel runs add a fixed bump field to the heights of the
 # collision vertices on the road (the road look stays as it is: wheels sink or rise a few centimetres at most).

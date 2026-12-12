@@ -112,6 +112,9 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(tex["pke_pk_col_05_d.tga"], image(grav["pke_pk_historic_02_col_05_d.tga"]))
             for i in gravel.HIDDEN_DECALS:
                 self.assertTrue(all(b == 0 for k in range(0, len(tex[i]), 16) for b in tex[i][k:k + 8]), i)
+            row = tex["pke_pk_bas_10_d.tga"][:256 * 16]                         # top block row of mip 0
+            cb = gravel.VERGE_EDGES["10"] // 4
+            self.assertEqual(row[255 * 16:256 * 16], row[(2 * cb - 256) * 16:(2 * cb - 255) * 16])
             first = ov.read_bytes()
             build_gravel.main([str(STAGE)], out=t / "out", src=src, overlay=ov)
             self.assertEqual(ov.read_bytes(), first)
@@ -250,6 +253,45 @@ class DecalTest(unittest.TestCase):
                 self.assertEqual([b[8:] for b in blocks], [bytes(range(256))[i + 8:i + 16] for i in range(0, 256, 16)] * (len(d) // 256))
             else:
                 self.assertEqual(d, bytes(range(256)) * (len(d) // 256))
+
+
+class VergeTest(unittest.TestCase):
+    def test_fill_verges(self):
+        """The asphalt band on the right of a listed verge texture takes the verge's own blocks, mirrored from just
+        inside it, on every mip at least 4 blocks wide; the rest of the texture and other textures stay as they were."""
+        import numpy as np
+        import ptree
+        w, h, levels = 64, 32, 4                            # mips 16x8, 8x4, 4x2, 2x1 blocks
+        sizes = [max(1, (w >> m) // 4) * max(1, (h >> m) // 4) for m in range(levels)]
+        orig = np.arange(sum(sizes) * 16, dtype=np.uint32).astype(np.uint8).reshape(-1, 16)
+        orig[:, 0] = np.arange(sum(sizes)) % 251             # every block distinct
+
+        def tex(i):
+            blk = ptree.N("TEXTUREIMAGEBLOCK", [], [ptree.N("TEXTUREIMAGEBLOCKDATA", [], None, orig.tobytes())])
+            return ptree.N("TEXTURE", [("id", ptree.rs(i)), ("width", ptree.ru(w)), ("height", ptree.ru(h)),
+                                       ("texelFormat", ptree.rs("dxt5_srgb")),
+                                       ("numberMipMapLevels", ptree.ru(levels))], [blk])
+        root = ptree.N("LIBRARY", [], [tex("pke_pk_bas_10_d.tga"), tex("pke_pk_bas_10_n.tga"),
+                                          tex("pke_pk_bas_10_b.tga"), tex("pke_pk_bas_01_d.tga")])
+        self.assertEqual(gravel.fill_verges(root), 2)
+        cut = gravel.VERGE_EDGES["10"]
+        for t in root.of("TEXTURE"):
+            got = np.frombuffer(image(t), np.uint8).reshape(-1, 16)
+            if t.s("id") not in ("pke_pk_bas_10_d.tga", "pke_pk_bas_10_n.tga"):
+                self.assertTrue((got == orig).all(), t.s("id"))
+                continue
+            off = 0
+            for m, n in enumerate(sizes):
+                bw, bh = max(1, (w >> m) // 4), max(1, (h >> m) // 4)
+                a, b = orig[off:off + n].reshape(bh, bw, 16), got[off:off + n].reshape(bh, bw, 16)
+                if bw < 4:
+                    self.assertTrue((a == b).all())
+                else:
+                    cb = cut * bw // 1024
+                    self.assertTrue((b[:, :cb] == a[:, :cb]).all())
+                    for x in range(cb, bw):
+                        self.assertTrue((b[:, x] == a[:, 2 * cb - 1 - x]).all(), (m, x))
+                off += n
 
 
 def gates_straight(n=40, half=4.0):

@@ -78,6 +78,7 @@ def main(argv=None, out=OUT, src=SRC, overlay=OVERLAY):
         dr1 = ptree.parse(pathlib.Path(src).read_bytes())[0]
         stats = gravel.substitute(root, dr1)
         stats["decals hidden"] = gravel.hide_decals(root)
+        stats["verge edges filled"] = gravel.fill_verges(root)
         report["textures"] = dict(gravel.texture_map({t.s("id") for t in root.of("TEXTURE")},
                                                      {t.s("id") for t in dr1.of("TEXTURE")}))
         tracksplit = ptree.serialize(root, schema)
