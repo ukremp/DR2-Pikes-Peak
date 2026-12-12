@@ -4,7 +4,10 @@
  * The plugin never rewrites dirtrally2.exe on disk. In memory it places small detours on functions whose
  * first bytes are checked first; any mismatch disables that detour and is logged.
  *
- * E14 (this version): no co-driver voice during a Pikes session (the game's own replay "mute_co_driver" event;
+ * E15 (this version): Surface selector, Tarmac / Gravel, on the Pikes stage select. A gravel run loads the stage's
+ *   collision from gravel copies in pikes_frontend.nefs (hk_file_open, redirect.h) and remembers the choice in
+ *   pikes_plugin.ini [pikes] last_road; [pikes] gravel=0 keeps every run on tarmac.
+ * E14: no co-driver voice during a Pikes session (the game's own replay "mute_co_driver" event;
  *   pikes_plugin.ini [pikes] codriver=1 restores it; hk_audio_post, codriver_mute).
  * E13: the Pikes stage select reopens with the last confirmed Time of day and Conditions (kept in
  *   pikes_plugin.ini [pikes] last_time_of_day / last_conditions; hk_stage_fill).
@@ -29,6 +32,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdarg.h>
+#include "redirect.h"
 
 /* ------------------------------------------------------------------ addresses (offsets from image base) */
 #define RVA_FREEROAM_CONFIRM  0x2375a0   /* original Free Roam conditions handler (this, const char* event) */
@@ -403,6 +407,29 @@ static const char *const PIKES_SURFACE_NAME[2] = {"Clear, dry", "Cloudy, wet"};
 /* E13: the last confirmed choice, restored whenever the Pikes stage select opens (the screen's own defaults are
  * Day / Clear). Kept in pikes_plugin.ini [pikes] last_time_of_day / last_conditions across game restarts. */
 static int g_last_time = 1, g_last_surface = 0;
+/* E15: Surface. g_gravel is this run's choice (set at the Time Trial confirm, cleared at the main menu). */
+static int g_last_road = 0, g_gravel_enabled = 1, g_diag_vfs = 0;
+static volatile LONG g_gravel, g_gravel_logged;
+static const char *const PIKES_ROAD_NAME[2] = {"Tarmac", "Gravel"};
+static void remember_road(int r)
+{
+    g_last_road = r;
+    char v[8]; snprintf(v, sizeof v, "%d", r); WritePrivateProfileStringA("pikes", "last_road", v, g_ini);
+}
+static void pikes_road(void *state)
+{
+    int r = -1;
+    int readable = read_screen_int(state, "pikes_road_index", &r);
+    int gravel = pikes_road_choice(readable, r, g_gravel_enabled);
+    InterlockedExchange(&g_gravel, gravel);
+    InterlockedExchange(&g_gravel_logged, 0);
+    if (!readable || r < 0 || r > 1) {
+        logf("  Pikes surface: not readable (readable %d, index %d); tarmac", readable, r);
+        return;
+    }
+    remember_road(r);
+    logf("  Pikes surface: %s%s", PIKES_ROAD_NAME[gravel], r == 1 && !gravel ? " (Gravel chosen, but [pikes] gravel=0)" : "");
+}
 static void remember_conditions(int t, int s)
 {
     g_last_time = t; g_last_surface = s;
@@ -412,6 +439,7 @@ static void remember_conditions(int t, int s)
 }
 static void pikes_conditions(void *state, uint8_t *gs)
 {
+    pikes_road(state);
     int t = -1, s = -1;
     if (!read_screen_int(state, "pikes_time_index", &t) || !read_screen_int(state, "pikes_surface_index", &s)) {
         logf("  Pikes conditions: selectors not readable (time %d, surface %d); the stage select's own choice stays", t, s);
@@ -445,11 +473,14 @@ static void hk_stage_fill(void *self)
     o_stage_fill(self);
     if (!g_pikes_session) return;
     int ok = write_screen_int(self, "pikes_time_index", g_last_time) &&
-             write_screen_int(self, "pikes_surface_index", g_last_surface);
+             write_screen_int(self, "pikes_surface_index", g_last_surface) &&
+             write_screen_int(self, "pikes_road_index", g_last_road);
     int t = -1, s = -1;
     read_screen_int(self, "pikes_time_index", &t); read_screen_int(self, "pikes_surface_index", &s);
-    logf("Pikes stage select: selectors set to the last choice %s / %s (%s; read back %d / %d)", PIKES_TOD_NAME[g_last_time],
-         PIKES_SURFACE_NAME[g_last_surface], ok ? "ok" : "FAILED", t, s);
+    int r = -1; read_screen_int(self, "pikes_road_index", &r);
+    logf("Pikes stage select: selectors set to the last choice %s / %s / %s (%s; read back %d / %d / %d)",
+         PIKES_TOD_NAME[g_last_time], PIKES_SURFACE_NAME[g_last_surface], PIKES_ROAD_NAME[g_last_road],
+         ok ? "ok" : "FAILED", t, s, r);
 }
 
 typedef void (*tt_confirm_fn)(void *self);
@@ -556,6 +587,7 @@ static void hk_menu_enter(void *self, void *arg)
     if (InterlockedExchange(&g_block_session, 0)) logf("main menu: upload block session ended");
     if (InterlockedExchange(&g_pikes_session, 0)) logf("main menu: Pikes Peak session ended");
     if (g_cd_muted) codriver_mute(0, "main menu");
+    InterlockedExchange(&g_gravel, 0);
     o_menu_enter(self, arg);
 }
 
@@ -828,6 +860,10 @@ static const char *const PIKES_TEXT[][2] = {
     {"lng_pikes_surface", "Conditions"},
     {"lng_pikes_surface_dry", "Clear, dry surface"},
     {"lng_pikes_surface_wet", "Cloudy, wet surface"},
+    /* E15 Surface selector */
+    {"lng_pikes_road", "Surface"},
+    {"lng_pikes_road_tarmac", "Tarmac"},
+    {"lng_pikes_road_gravel", "Gravel"},
 };
 typedef const char *(*lang_lookup_fn)(void *lang, const char *key);
 static lang_lookup_fn o_lang_lookup;
@@ -957,6 +993,13 @@ static void *hk_resolve(void *fs, void *start, const char *path, void *pbuf, uin
 static uint64_t hk_file_open(void *fs, void *out, const char *path, uint64_t a4, uint64_t a5, uint64_t a6,
                              uint64_t a7, uint64_t a8, uint64_t a9, uint64_t a10, uint64_t a11, uint64_t a12)
 {
+    char gp[260];
+    if (g_gravel && g_pikes_session && pikes_redirect_path(path, 1, gp, sizeof gp)) {
+        uint64_t r = o_file_open(fs, out, gp, a4, a5, a6, a7, a8, a9, a10, a11, a12);
+        if (InterlockedIncrement(&g_gravel_logged) <= 64) logf("gravel: %s -> %s (%llu)", path, gp, (unsigned long long)r);
+        return r;
+    }
+    if (!g_diag_vfs) return o_file_open(fs, out, path, a4, a5, a6, a7, a8, a9, a10, a11, a12);
     if (o_resolve) log_devices_and_probe(fs);
     uint64_t r = o_file_open(fs, out, path, a4, a5, a6, a7, a8, a9, a10, a11, a12);
     char p[200];
@@ -1115,7 +1158,7 @@ static void start(HMODULE self)
     g_log_ready = 1;
     g_base = (uint8_t *)GetModuleHandleA(NULL);
     (void)self;
-    logf("---- Pikes Peak plugin E14 (no co-driver), game image %p", g_base);
+    logf("---- Pikes Peak plugin E15 (gravel surface), game image %p", g_base);
     if (!game_supported()) { logf("unsupported executable; plugin inactive (XInput still forwarded)"); return; }
     read_config();
     if (GetPrivateProfileIntA("menu", "enabled", 1, g_ini)) {
@@ -1123,12 +1166,18 @@ static void start(HMODULE self)
         static const uint8_t parse_head[7] = {0x48, 0x83, 0xEC, 0x28, 0x4C, 0x8B, 0xD1};      /* sub rsp,28h; mov r10,rcx */
         if (g_nrepl) o_parse = (parse_fn)detour(RVA_BINXML_PARSE, parse_head, 7, (void *)hk_parse, "binxml_parse");
     } else logf("menu: disabled in pikes_plugin.ini");
-    if (GetPrivateProfileIntA("diag", "vfs", 0, g_ini)) {
+    g_diag_vfs = GetPrivateProfileIntA("diag", "vfs", 0, g_ini) != 0;
+    g_gravel_enabled = GetPrivateProfileIntA("pikes", "gravel", 1, g_ini) != 0;
+    g_last_road = GetPrivateProfileIntA("pikes", "last_road", 0, g_ini) == 1;
+    if (g_diag_vfs || g_gravel_enabled) {
         static const uint8_t open_head[10] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x4C, 0x89, 0x4C, 0x24, 0x20};
         static const uint8_t resolve_head[10] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10};
-        o_resolve = (resolve_fn)detour(RVA_FS_RESOLVE, resolve_head, 10, (void *)hk_resolve, "vfs_resolve");
+        if (g_diag_vfs) o_resolve = (resolve_fn)detour(RVA_FS_RESOLVE, resolve_head, 10, (void *)hk_resolve, "vfs_resolve");
         o_file_open = (file_open_fn)detour(RVA_FILE_OPEN, open_head, 10, (void *)hk_file_open, "vfs_open");
     }
+    if (g_gravel_enabled && !o_file_open) g_gravel_enabled = 0;
+    logf("Pikes surface: gravel %s, last choice %s", g_gravel_enabled ? "available" : (o_file_open ? "off (ini)" : "OFF (hook missing)"),
+         PIKES_ROAD_NAME[g_last_road]);
     logf("config: freeroam_route='%s' log_mounts=%d", g_freeroam_route, g_log_mounts);
     static const uint8_t confirm_head[6] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20};             /* push rbx; sub rsp,20h */
     static const uint8_t mount_head[6] = {0x40, 0x55, 0x41, 0x54, 0x41, 0x55};               /* push rbp; push r12; push r13 */
