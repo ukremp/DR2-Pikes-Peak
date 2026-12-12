@@ -70,6 +70,12 @@ def code_use(data):
 #   pke_pk_col_NN_d      <- pke_pk_historic_02_col_NN_d (sections 01-25) or pke_pk_historic_col_NN_d (26-38)
 #   pke_pk_bas_X_{d,n,b} <- pke_pk_h2_bas_X_* (the gravel road's own detail maps), else the gravel file's own
 #                           pke_pk_bas_X_* where it has one; anything else keeps its tarmac texture.
+# DiRT Rally's grey asphalt base textures (lower road, car parks, the road edge of some verges). The gravel file keeps
+# them unchanged, so they get its gravel-only road texture, bas_44, instead.
+ASPHALT = ("01", "03", "11", "11a", "20", "20a", "21", "47")
+GRAVEL_ROAD = "44"
+
+
 def texture_map(stage_ids, gravel_ids):
     gravel_ids = set(gravel_ids)
     out = []
@@ -83,7 +89,8 @@ def texture_map(stage_ids, gravel_ids):
             continue
         m = re.fullmatch(r"pke_pk_bas_(\w+?)_([dnb])\.tga", sid)
         if m:
-            for g in (f"pke_pk_h2_bas_{m.group(1)}_{m.group(2)}.tga", sid):
+            road = [f"pke_pk_bas_{GRAVEL_ROAD}_{m.group(2)}.tga"] if m.group(1) in ASPHALT and m.group(2) in "dn" else []
+            for g in road + [f"pke_pk_h2_bas_{m.group(1)}_{m.group(2)}.tga", sid]:
                 if g in gravel_ids:
                     out.append((sid, g))
                     break

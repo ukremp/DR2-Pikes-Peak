@@ -167,6 +167,18 @@ class RoadLookTest(unittest.TestCase):
             "pke_pk_col_30_d.tga": "pke_pk_historic_col_30_d.tga", "pke_pk_col_05_d.tga": "pke_pk_historic_02_col_05_d.tga",
             "pke_pk_bas_07_d.tga": "pke_pk_bas_07_d.tga"})
 
+    def test_asphalt_becomes_gravel_road(self):
+        """The grey asphalt base textures exist unchanged in the gravel file too, so they get the gravel-only road
+        texture instead; their blend masks (_b) are left alone."""
+        stage = ["pke_pk_bas_%s_%s.tga" % (n, k) for n in ("01", "03", "11", "11a", "20", "20a", "21", "47") for k in "dn"]
+        stage += ["pke_pk_bas_01_b.tga"]
+        grav = stage + ["pke_pk_bas_44_d.tga", "pke_pk_bas_44_n.tga"]
+        got = dict(gravel.texture_map(stage, grav))
+        for n in ("01", "03", "11", "11a", "20", "20a", "21", "47"):
+            self.assertEqual(got["pke_pk_bas_%s_d.tga" % n], "pke_pk_bas_44_d.tga")
+            self.assertEqual(got["pke_pk_bas_%s_n.tga" % n], "pke_pk_bas_44_n.tga")
+        self.assertEqual(got["pke_pk_bas_01_b.tga"], "pke_pk_bas_01_b.tga")
+
     @unittest.skipUnless(STAGE.exists() and DR1_PP and (DR1_PP / "pikes_peak_historic_02").is_dir(),
                          "needs the stage archive and DiRT Rally's Pikes folders")
     def test_convert_texture_matches_stage(self):
