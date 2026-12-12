@@ -47,6 +47,7 @@ PIKES_SSCREEN = "tt_stage_select_pikes"
 # Time of day and Conditions selectors (texts from the plugin's language hook); index -> preset in pikes_plugin.c
 TIMES_OF_DAY = ["lng_pikes_tod_dawn", "lng_pikes_tod_day", "lng_pikes_tod_dusk", "lng_pikes_tod_night"]
 SURFACES = ["lng_pikes_surface_dry", "lng_pikes_surface_wet"]
+ROADS = ["lng_pikes_road_tarmac", "lng_pikes_road_gravel"]
 # Their values (default Day / Clear, then the last confirmed choice) are created by the plugin (hk_stage_fill).
 # flow node ids must stay below 2**28: every stock id does, and E4 ids above it froze the menu
 N_SCREEN, N_VEHICLE, N_STORE, N_GHOST, N_SETUP = "260100001", "260100002", "260100003", "260100004", "260100005"
@@ -191,12 +192,21 @@ def build_screens(root):
     c = one(surf.iter("IBComboTextStatic"), "surface combo")
     c.set("data_path", "pikes_surface_index"); c.set("value_list", ";".join(SURFACES))
     items.insert(list(items).index(cond) + 1, surf)
+    # Surface (gravel, 1.1.0): Tarmac / Gravel. The plugin (E15) reads pikes_road_index at the confirm and runs the
+    # gravel route records with the gravel files of pikes_frontend.nefs (build_gravel.py).
+    road = copy.deepcopy(surf)
+    road.set("id", "item_5")
+    road.set("glyph", "smart_set.5.switch")
+    one(road.iter("BTextStatic"), "road label").set("string", "lng_pikes_road")
+    c = one(road.iter("IBComboTextStatic"), "road combo")
+    c.set("data_path", "pikes_road_index"); c.set("value_list", ";".join(ROADS))
+    items.insert(list(items).index(surf) + 1, road)
     # No SBDataDeclarator: it applied its defaults after the screen was filled and reset the selectors (E13 first
     # try). The plugin creates both values while the stage select fills its screen, set to the last confirmed choice.
     beh = ss.find("behaviours")
     flow = one(beh.iter("SBScrollableItemFlow"), "stage select item flow")
     need(flow.text.split() == ["item_1", "item_3", "apply"], "TT stage select item flow")
-    flow.text = flow.text.replace("item_3", "item_3\n          item_4", 1)
+    flow.text = flow.text.replace("item_3", "item_3\n          item_4\n          item_5", 1)
     w = worlds[ts]
     w.insert(list(w).index(ts) + 1, ss)
     return root

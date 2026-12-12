@@ -118,5 +118,26 @@ class MissingScreenTest(unittest.TestCase):
             self.assertFalse((t / "out" / "replace.txt").exists())
 
 
+class RoadRowTest(unittest.TestCase):
+    def test_road_row(self):
+        import paths
+        live = paths.ROOT / "work" / "live_system"
+        if not (live / "screens.bin").is_file():
+            self.skipTest("work/live_system absent")
+        root = build_menu.build_screens(read_xml((live / "screens.bin").read_bytes()))
+        ss = next(s for s in root.iter("Screen") if s.get("id") == "tt_stage_select_pikes")
+        items = {i.get("id"): i for i in ss.find("items")}
+        road = items["item_5"]
+        self.assertEqual(road.get("glyph"), "smart_set.5.switch")
+        combo = next(road.iter("IBComboTextStatic"))
+        self.assertEqual(combo.get("data_path"), "pikes_road_index")
+        self.assertEqual(combo.get("value_list"), "lng_pikes_road_tarmac;lng_pikes_road_gravel")
+        self.assertEqual(next(road.iter("BTextStatic")).get("string"), "lng_pikes_road")
+        order = [i.get("id") for i in ss.find("items")]
+        self.assertEqual(order.index("item_5"), order.index("item_4") + 1)
+        flow = next(ss.find("behaviours").iter("SBScrollableItemFlow"))
+        self.assertEqual(flow.text.split(), ["item_1", "item_3", "item_4", "item_5", "apply"])
+
+
 if __name__ == "__main__":
     unittest.main()
