@@ -4,8 +4,9 @@
               bumps, gravel.py); build_data_archive.py packs
               them into pikes_frontend.nefs, and the plugin (E15) opens them instead of the stage's on gravel runs.
   road look   ROOT/pikes/usa__pikes_peak_gravel.nefs, an overlay holding the gravel tracksplit.pssg (gravel textures,
-              asphalt decals hidden, verge edges filled) and every route_N/routesplit.pssg, all at the stage's own
-              paths and with stock DR2's road rain bytes; the plugin mounts it on top of the stage archive for gravel runs only.
+              asphalt decals hidden, verge edges filled) at the stage's own path; the plugin (E16) mounts it on top
+              of the stage archive for gravel runs only. The stage's road meshes already rain like stock DR2
+              (build_rain.py); the copy gets the same rain bytes again.
 
   python build_gravel.py [STAGE_ARCHIVE]     (default: ROOT/pikes/usa__pikes_peak.nefs; build_all.py passes the
                                               one its stage step has just built)
@@ -87,13 +88,7 @@ def main(argv=None, out=OUT, src=SRC, overlay=OVERLAY):
         del root, dr1
         with open(stage, "rb") as f:
             head = f.read(0x80)
-        layers = {gravel.STAGE_PREFIX + "tracksplit.pssg": tracksplit}
-        for p in sorted(p for p in items if p.startswith(gravel.STAGE_PREFIX) and p.endswith("/routesplit.pssg")):
-            r, sch = ptree.parse(arch.read(items[p]))      # each route's road meshes carry their own materials
-            stats["road vertices rained on"] += gravel.road_rain(r)
-            layers[p] = ptree.serialize(r, sch)
-            del r
-        write_overlay(overlay, layers, head)
+        write_overlay(overlay, {gravel.STAGE_PREFIX + "tracksplit.pssg": tracksplit}, head)
         report["overlay_sha256"] = hashlib.sha256(pathlib.Path(overlay).read_bytes()).hexdigest()
         print("overlay", pathlib.Path(overlay).name, dict(stats))
     out.mkdir(parents=True, exist_ok=True)

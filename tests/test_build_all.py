@@ -381,7 +381,7 @@ class GameFilesTest(unittest.TestCase):
         for name in done:
             text = (SRC_DIR / name).read_text(encoding="utf-8")
             named |= set(re.findall(r"""["']([a-z]+(?:_[a-z]+)*__[a-z0-9]+(?:_[a-z0-9]+)*)(?:\.nefs)?["']""", text))
-        named.discard("usa__pikes_peak")                              # the build's own archive
+        named -= {"usa__pikes_peak", "usa__pikes_peak_gravel"}       # the build's own archives
         self.assertTrue(named, "no archive names found")
         for loc in sorted(named):
             with self.subTest(archive=loc):
@@ -451,6 +451,11 @@ class FakeChain:
             assert arch.is_file(), "read a deleted archive: %s" % arch
             if name == "build_data_archive.py":
                 touch(self.root / "pikes_frontend.nefs")
+        elif name == "build_rain.py":
+            arch, out = pathlib.Path(args[0]), pathlib.Path(args[1])
+            assert arch.is_file(), "read a deleted archive: %s" % arch
+            touch(out / "tracksplit.pssg")
+            touch(out / "route_0" / "routesplit.pssg")
         elif name == "check_objects.py":
             return "OK\n"
         return ""
@@ -707,6 +712,10 @@ class RebuildStagesTest(unittest.TestCase):
         self.assertIn(str(self.root / "pikes" / "trees" / ARCH), args["build_lighting.py"])
         self.assertEqual(args["build_pikes_variant.py"][:2], (str(self.root / "pikes" / "trees" / ARCH), str(out)))
         self.assertEqual(self.dropped, [("trees", len(self.chain.calls))])
+        rain = self.root / "work" / "rain"                 # stock DR2 road rain on the stage's own road meshes
+        self.assertEqual(args["build_rain.py"], (str(self.root / "pikes" / "trees" / ARCH), str(rain)))
+        for rel in ("tracksplit.pssg", "route_0/routesplit.pssg"):
+            self.assertIn("tracks/locations/usa/pikes_peak/%s=%s" % (rel, rain / rel), args["build_pikes_variant.py"])
         self.assertTrue(out.is_file())
 
     def test_without_drop_everything_stays(self):

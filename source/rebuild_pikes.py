@@ -125,6 +125,9 @@ def stage_objects(root, out, drop=None):
     run(HERE / "build_lighting.py", "--force", archive(root, "trees"))
     pairs += [(f"lighting_{n}_00.xml", work / "lighting" / f"lighting_{n}_00.xml", True)
               for n in ("sunset_dry", "dusk_wet", "night_wet")]
+    # stock DR2 road rain on the road meshes (rain.py): no water film over the road on wet runs
+    run(HERE / "build_rain.py", archive(root, "trees"), work / "rain")
+    pairs += [(p.relative_to(work / "rain").as_posix(), p, False) for p in sorted((work / "rain").rglob("*.pssg"))]
     variant(archive(root, "trees"), out, pairs)
     _dropped(drop, "trees")
 

@@ -106,8 +106,8 @@ class BuildTest(unittest.TestCase):
             items = [i for i in a.items() if not i["is_dir"]]
             stage = nefs_read.Archive(STAGE)
             splits = sorted(i["path"] for i in stage.items() if i["path"].endswith("/routesplit.pssg"))
-            self.assertGreaterEqual(len(splits), 4)
-            self.assertEqual(sorted(i["path"] for i in items), sorted(splits + [gravel.STAGE_PREFIX + "tracksplit.pssg"]))
+            self.assertGreaterEqual(len(splits), 4)                             # the stage's route roads rain right already
+            self.assertEqual([i["path"] for i in items], [gravel.STAGE_PREFIX + "tracksplit.pssg"])
             self.assertEqual(a.name(struct.unpack_from("<QII", a.h, a.p5)[1]), build_gravel.OVERLAY_NAME)
             for i in items:                                                    # every road vertex rains like stock DR2
                 c = road_colours(ptree.parse(a.read(i))[0])
@@ -301,28 +301,6 @@ def mesh(i, fx, colours, stride=8, off=4):
                                               ("stride", ptree.ru(stride)), ("offset", ptree.ru(off))], None),
                   ptree.N("DATABLOCKDATA", [], None, data.tobytes())])
     return [si, rsi, rds, db], data
-
-
-class RainTest(unittest.TestCase):
-    def test_road_rain(self):
-        """Road vertices get stock DR2's rain bytes (byte 0 = 0: no water film; byte 3 = 230: water gathers in the
-        texture's hollows); their other colour bytes, the rest of each vertex and every other mesh stay as they were."""
-        import numpy as np
-        import ptree
-        cols = np.array([[76, 10, 0, 0], [191, 255, 4, 0], [30, 200, 0, 0]], np.uint8)
-        road, rd = mesh("1", "terrain_road.fx", cols)
-        flat, fd = mesh("2", "terrain_road_flat.fx", cols[:2], stride=12, off=0)
-        bank, bd = mesh("3", "terrain_rockbank.fx", cols)
-        root = ptree.N("LIBRARY", [], road + flat + bank)
-        self.assertEqual(gravel.road_rain(root), 5)
-        got = road_colours(root)
-        self.assertTrue((got[:, 0] == gravel.RAIN_FILM).all() and (got[:, 3] == gravel.RAIN_HOLLOWS).all())
-        self.assertTrue((got[:, 1:3] == np.concatenate([cols, cols[:2]])[:, 1:3]).all())
-        for nodes, before, off in ((road, rd, 4), (flat, fd, 0)):
-            after = np.frombuffer(bytes(nodes[3].kids[1].data), np.uint8).reshape(before.shape)
-            keep = [c for c in range(before.shape[1]) if c not in (off, off + 3)]
-            self.assertTrue((after[:, keep] == before[:, keep]).all())
-        self.assertEqual(bytes(bank[3].kids[1].data), bd.tobytes())
 
 
 class VergeTest(unittest.TestCase):
