@@ -382,6 +382,8 @@ namespace PikesPeak
             List<string> diffs = new List<string>();
             Check(diffs, "stage archive (pikes\\usa__pikes_peak.nefs)", d["stage"] as string, m.Mod.StageSha256);
             Check(diffs, "frontend archive (pikes_frontend.nefs)", d["frontend"] as string, m.Mod.FrontendSha256);
+            Check(diffs, "gravel overlay (pikes\\usa__pikes_peak_gravel.nefs)", d.Contains("gravel") ? d["gravel"] as string : null,
+                  m.Mod.GravelSha256);
             return diffs;
         }
 
@@ -398,6 +400,7 @@ namespace PikesPeak
             Directory.CreateDirectory(Path.Combine(inst, "pikes"));
             MoveRequired(Path.Combine(next, @"pikes\usa__pikes_peak.nefs"), Path.Combine(inst, @"pikes\usa__pikes_peak.nefs"));
             MoveRequired(Path.Combine(next, "pikes_frontend.nefs"), Path.Combine(inst, "pikes_frontend.nefs"));
+            MoveRequired(Path.Combine(next, @"pikes\usa__pikes_peak_gravel.nefs"), Path.Combine(inst, @"pikes\usa__pikes_peak_gravel.nefs"));
             foreach (string f in MenuFiles)
                 if (!File.Exists(Path.Combine(next, "menu", f)))
                     throw new InstallException("The build reported success but made no menu\\" + f + ".");

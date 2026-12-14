@@ -80,6 +80,7 @@ namespace PikesPeak
             Assert.Equal(new string('B', 64), m.Mod.PackageSha256, "package sha");
             Assert.Equal(new string('C', 64), m.Mod.StageSha256, "stage sha");
             Assert.Equal(new string('D', 64), m.Mod.FrontendSha256, "frontend sha");
+            Assert.Equal(new string('E', 64), m.Mod.GravelSha256, "gravel overlay sha");
             Assert.Equal(6000000000L, m.Mod.DiskBytes, "disk bytes");
             Assert.Equal(20, m.Mod.Minutes, "minutes");
             Assert.Equal(2, m.Python.Count, "python count");

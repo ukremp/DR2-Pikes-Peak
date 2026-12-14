@@ -198,14 +198,14 @@ namespace PikesPeak
             return s;
         }
 
-        // The installed stage and frontend archives match the release's. Only a release of the installed version can
+        // The installed stage, frontend and gravel overlay archives match the release's. Only a release of the installed version can
         // say so; a newer release, or no manifest (offline), says nothing, so the install is shown as verified (it was
         // checked when it was built).
         public static bool IsVerified(InstallRecord r, Manifest m)
         {
             if (r == null) return false;
             if (m == null || m.Mod == null || r.ModVersion != m.Mod.Version) return true;
-            bool stage = false, frontend = false;
+            bool stage = false, frontend = false, gravel = false;
             foreach (OwnedFile f in r.Files)
             {
                 string n = Path.GetFileName(f.Path ?? "");
@@ -213,8 +213,10 @@ namespace PikesPeak
                     stage = string.Equals(f.Sha256, m.Mod.StageSha256, StringComparison.OrdinalIgnoreCase);
                 if (string.Equals(n, "pikes_frontend.nefs", StringComparison.OrdinalIgnoreCase))
                     frontend = string.Equals(f.Sha256, m.Mod.FrontendSha256, StringComparison.OrdinalIgnoreCase);
+                if (string.Equals(n, "usa__pikes_peak_gravel.nefs", StringComparison.OrdinalIgnoreCase))
+                    gravel = string.Equals(f.Sha256, m.Mod.GravelSha256, StringComparison.OrdinalIgnoreCase);
             }
-            return stage && frontend;
+            return stage && frontend && gravel;
         }
 
         // The window is 620 high unless the screen's work area is smaller (a 1080p screen at 175% has about 569): then

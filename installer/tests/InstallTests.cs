@@ -27,7 +27,7 @@ namespace PikesPeak
     {
         public int Exit;
         public string FailMessage = "";
-        public string Stage = "stage v1", Frontend = "frontend v1";
+        public string Stage = "stage v1", Frontend = "frontend v1", Gravel = "gravel v1";
         public string SeenPoc, SeenRoot, SeenPython;
         public int Calls;
 
@@ -52,11 +52,13 @@ namespace PikesPeak
             }
             File.WriteAllText(Path.Combine(root, @"pikes\usa__pikes_peak.nefs"), Stage);
             File.WriteAllText(Path.Combine(root, "pikes_frontend.nefs"), Frontend);
+            File.WriteAllText(Path.Combine(root, @"pikes\usa__pikes_peak_gravel.nefs"), Gravel);
             Directory.CreateDirectory(Path.Combine(root, "menu"));
             foreach (string f in new string[] { "screens.bin", "states.bin", "flow.bin", "replace.txt" })
                 File.WriteAllText(Path.Combine(root, "menu", f), f + " " + Stage);
             File.WriteAllText(Path.Combine(root, "build-result.json"),
-                "{\"stage\": \"" + InstallTests.Sha(Stage) + "\", \"frontend\": \"" + InstallTests.Sha(Frontend) + "\"}");
+                "{\"stage\": \"" + InstallTests.Sha(Stage) + "\", \"frontend\": \"" + InstallTests.Sha(Frontend) +
+                "\", \"gravel\": \"" + InstallTests.Sha(Gravel) + "\"}");
             onEvent(BuildRunner.ParseLine("RESULT ok 12"));
             return 0;
         }
@@ -189,6 +191,7 @@ namespace PikesPeak
             e.M.Mod.PackageSha256 = Sha256File.Of(zip);
             e.M.Mod.StageSha256 = Sha("stage v1");
             e.M.Mod.FrontendSha256 = Sha("frontend v1");
+            e.M.Mod.GravelSha256 = Sha("gravel v1");
             e.M.Mod.DiskBytes = 1000;
             e.M.Mod.Minutes = 1;
             e.M.Dr2 = new GameEntry();
@@ -663,7 +666,7 @@ namespace PikesPeak
                 FirstInstall(e);
                 Assert.True(e.Runner.SeenRoot.EndsWith(@"_pikes_peak_poc\work\next"), "built with --root work\\next");
                 Assert.True(e.Runner.SeenPoc.EndsWith(@"work\next\pkg"), "build ran from the extracted package");
-                foreach (string rel in new string[] { @"pikes\usa__pikes_peak.nefs", "pikes_frontend.nefs", @"menu\screens.bin",
+                foreach (string rel in new string[] { @"pikes\usa__pikes_peak.nefs", @"pikes\usa__pikes_peak_gravel.nefs", "pikes_frontend.nefs", @"menu\screens.bin",
                     @"menu\replace.txt", @"plugin\xinput9_1_0.dll", @"source\build_all.py", "pikes_plugin.ini", "build-result.json" })
                     Assert.True(File.Exists(Path.Combine(e.Poc, rel)), "installed " + rel);
                 Assert.Equal(Sha(PluginV1), Sha256File.Of(e.Dll), "dll copied to the target");
@@ -737,6 +740,7 @@ namespace PikesPeak
                 Assert.Equal(1, e.Prompts.Count, "one prompt");
                 Assert.True(e.Prompts[0].Contains("stage"), "prompt names the stage archive: " + e.Prompts[0]);
                 Assert.True(!e.Prompts[0].Contains("frontend"), "frontend matched, not named");
+                Assert.True(!e.Prompts[0].Contains("gravel"), "gravel overlay matched, not named");
                 Assert.True(!Directory.Exists(Path.Combine(e.Poc, @"work\next")), "no work\\next after cancel");
                 Assert.True(!File.Exists(e.Installed), "no record after cancel");
                 e.InstallAnyway = true;

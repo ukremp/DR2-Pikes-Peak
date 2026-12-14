@@ -4,18 +4,18 @@ using System.Collections.Generic;
 namespace PikesPeak
 {
     // Percent and time left from build_all.py's "PROGRESS i n step part" lines. Each part's share is where it starts
-    // in the reference build (owner's PC, embeddable Python 3.12.10, 2026-12-01: 503 s in all; the "== step part (s)"
+    // in the reference build (owner's PC, 2026-12-15, with the gravel step: 585 s in all; the "== step part (s)"
     // lines of logs\build.log). Parts it does not know fall back to (i-1)/n.
     public class ProgressEstimate
     {
-        const double ReferenceSeconds = 503;
+        const double ReferenceSeconds = 585;
         static readonly Dictionary<string, double> PartStart = new Dictionary<string, double>
         {
             { "extract inputs", 0 },
-            { "base convert", 14 }, { "base pack", 26 }, { "base location", 40 },
-            { "stage resets", 106 }, { "stage trees", 250 }, { "stage objects", 331 },
-            { "frontend assets", 471 }, { "frontend catalogue", 478 }, { "frontend archive", 478 },
-            { "menus build", 480 }, { "check hashes", 481 },
+            { "base convert", 15 }, { "base pack", 27 }, { "base location", 40 },
+            { "stage resets", 106 }, { "stage trees", 248 }, { "stage objects", 328 },
+            { "frontend assets", 462 }, { "frontend catalogue", 469 }, { "frontend gravel", 469 },
+            { "frontend archive", 548 }, { "menus build", 557 }, { "check hashes", 558 },
         };
         static readonly Dictionary<string, string> PartName = new Dictionary<string, string>
         {
@@ -25,7 +25,7 @@ namespace PikesPeak
             { "stage resets", "Grass, crowds and reset walls" }, { "stage trees", "Trees and forest" },
             { "stage objects", "Roadside objects and buildings" },
             { "frontend assets", "Menu pictures" }, { "frontend catalogue", "Menu pictures" },
-            { "frontend archive", "Menu pictures" },
+            { "frontend gravel", "Gravel surface" }, { "frontend archive", "Menu pictures" },
             { "menus build", "Menus" }, { "check hashes", "Checking the result" },
         };
         static readonly Dictionary<string, string> StepName = new Dictionary<string, string>

@@ -39,8 +39,8 @@ That's it. The big orange button is always the next thing to do.
 
 - **Pikes Peak** as its own location: Full Course (19.8 km), Sector 1 (6.7 km), Sector 2 (6.9 km) and Sector 3
   (7.5 km, to the summit).
-- **Time of day:** Dawn, Day, Dusk or Night. **Conditions:** clear and dry, or cloudy and wet. The screen remembers
-  your last choice.
+- **Time of day:** Dawn, Day, Dusk or Night. **Conditions:** clear and dry, or cloudy and wet. **Surface:** tarmac
+  or gravel. The screen remembers your last choice.
 - **Every car class** in the car select, rally and rallycross.
 - **No co-driver:** a hill climb is driven alone, so the co-driver stays quiet on Pikes Peak (and only there).
 - DiRT Rally's road, terrain and layout, dressed with stock DiRT Rally 2.0 trees, crowds, buildings and roadside

@@ -10,7 +10,8 @@ if (Get-Process -Name 'dirtrally2' -ErrorAction SilentlyContinue) { throw 'Close
 $src = Join-Path $here 'plugin\xinput9_1_0.dll'
 $dst = Join-Path $game 'xinput9_1_0.dll'
 if ((Sha $src) -ne $hashes.plugin) { throw "plugin\xinput9_1_0.dll failed its hash check. Nothing changed." }
-foreach ($f in @(@('pikes\usa__pikes_peak.nefs', $hashes.pikes), @('pikes_frontend.nefs', $hashes.frontend))) {
+foreach ($f in @(@('pikes\usa__pikes_peak.nefs', $hashes.pikes), @('pikes_frontend.nefs', $hashes.frontend),
+                 @('pikes\usa__pikes_peak_gravel.nefs', $hashes.gravel))) {
     $p = Join-Path $here $f[0]
     if (-not (Test-Path -LiteralPath $p)) { throw "$($f[0]) is missing. Nothing changed." }
     if ((Sha $p) -ne $f[1]) { throw "$($f[0]) failed its hash check. Nothing changed." }

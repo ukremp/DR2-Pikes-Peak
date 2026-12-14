@@ -3,9 +3,11 @@
 Working notes for whoever continues the Pikes Peak stage: how it is built, what the game requires, what was
 learned the hard way, and what is left. `README.md` is the user guide (how to use the installer); the release package carries the same file.
 
-**Status (2026-11-22).** The stage is accepted as it looks. Official build `pikes\objects21` (installed as
-`pikes\usa__pikes_peak.nefs`, SHA-256 `5416A1033359FE10BA34748AE4D38C209079255D1C43EA4CA9321BE9BD9DE3C8`): objects20
-plus three borrowed lighting files for the stage conditions selectors, confirmed in game. Plugin E14 (no co-driver). Work from
+**Status (2026-12-15).** The stage is accepted as it looks: `pikes\objects21` (objects20 plus three borrowed lighting
+files for the stage conditions selectors) with stock DR2 road rain (`build_rain.py`), installed as
+`pikes\usa__pikes_peak.nefs`, SHA-256 `DACB107B40D4B2F8469C10AD261717C2FAB2777D21AB27DCAC85665AC36391C3`; gravel
+overlay `pikes\usa__pikes_peak_gravel.nefs` `10684A4440C953617ED1EC4C06F32CB57C44C60579E61BBE2BD987C009419D74`.
+Plugin E17 (no co-driver, Tarmac / Gravel surface). Confirmed in game. Work from
 here is polish. The wider "Hill Climb" patch for DR2 is not finished (section 10).
 
 ---
@@ -35,8 +37,8 @@ These come from the owner and hold for every change:
   Build: `work\toolchain\llvm-mingw-*\bin\x86_64-w64-mingw32-clang -O2 -Wall -shared -o <dir>\xinput9_1_0.dll
   plugin_src\pikes_plugin.c` (output file must be named `xinput9_1_0.dll`, it names itself inside; set TMP to a
   folder on the output's drive or lld fails to move its temp file), then copy to `plugin\`, put its SHA-256 in `hashes.json`
-  (`plugin`) and run `Run-Enable.cmd`. Only the current build (E14) is kept; earlier test builds (E3, E4c,
-  E10, E11, E12, E13) were sent to the Recycle Bin on 2026-11-22/26 and 2026-12-12. Keep the previous build next to a new one until it
+  (`plugin`) and run `Run-Enable.cmd`. Only the current build (E17) is kept; earlier test builds (E3, E4c,
+  E10-E16) were sent to the Recycle Bin on 2026-11-22/26 and 2026-12-12/15. Keep the previous build next to a new one until it
   is confirmed.
 - **All classes in the Pikes car select (E11, 2026-11-22):** the Time Trial car list (`*0x1416952d0`) is rebuilt
   by `0x1403e0750 (list, flag)`, which takes the classes of one discipline (catalogue table `0xf848713d` links
@@ -71,6 +73,31 @@ These come from the owner and hold for every change:
   `unmute_co_driver` once. Logged as `co-driver muted (<state>)` / `co-driver unmuted (main menu)`. Switch:
   `pikes_plugin.ini [pikes] codriver` (0 = silent, default; 1 = stock). The stage data still carries one New England
   call per route (`convert_shared_logic`); it is silenced, not removed.
+- **Surface: Tarmac / Gravel (E15-E17, 2026-12-12/15, confirmed in game; design
+  `docs\superpowers\specs\2026-12-12-pikes-gravel-surface-design.md`):** a third row on the Pikes stage select
+  (data `pikes_road_index`, texts `lng_pikes_road*`, saved as `[pikes] last_road`; `[pikes] gravel=0` keeps every
+  run tarmac). The stage archive serves both surfaces; gravel adds four things:
+  - **Collision** (`build_gravel.py`, `gravel.py`): copies of every `route_N/track.jpk` with the road codes `TSD+`,
+    `TRD+`, `CON+` turned into `GMD+` (medium gravel; it goes wet in the rain) and a fixed field of dips and bumps
+    (`BUMP_BANDS`, about +-3-4 cm) on the road, under `tracks/locations/usa/pikes_peak/gravel/` in
+    `pikes_frontend.nefs`. On gravel runs the plugin's file open hook (`0x14083c580`) opens them instead.
+  - **Road look**: `pikes\usa__pikes_peak_gravel.nefs`, an overlay with a gravel `tracksplit.pssg` (DiRT Rally's
+    `pikes_peak_historic_02` road textures by name, the asphalt bases as its fine gravel `bas_44`, the three
+    asphalt decal sets fully transparent, the asphalt edge band of 12 verge textures filled with their own dirt).
+    Big level files are read straight from the mounted archives, never through the file open, so the plugin mounts
+    the overlay right above the location archive (mount B hook). The location loader `0x140505ae0` keeps the
+    location mounted between runs and pops one archive per entry it unloads (`0x140822d90 (fs, expected)`, the
+    top of `fs+0x38`'s vector): the plugin pops the overlay first whenever it is on top, and when the surface
+    changes between two runs it sets bit 4 of the location's desired entry (`+0x14`; path at `+0x58`, list at
+    loader `+0x80`) so the loader remounts it. Logged as `gravel overlay mounted / unmounted`,
+    `Pikes surface changed to ...: the location archive is remounted`.
+  - **Route records** (`build_catalogue.py`): routes 673-676 are gravel twins of 669-672 (surface field 47 = 2) in
+    region 48, an unlisted clone of the Pikes region 47, so the list still shows four stages. At the confirm the
+    plugin swaps `gs+0x320` for the twin (`gravel_route_of`: same location, route and title, index + 4); gravel
+    tyres follow. Known issue: best times and ghosts are not saved on gravel yet.
+  - **Rain** is no longer gravel-only: Pikes' road meshes came from DiRT Rally with a full water film in their vertex
+    colours (bytes A/B = 76-191 / 0; the road shaders read A as a film over the whole surface, B as water in the
+    texture's hollows). `build_rain.py` (objects stage) gives them stock DR2's 0 / 230, so wet tarmac is no mirror.
 
   | | Clear / dry | Cloudy / wet |
   |---|---|---|
@@ -137,7 +164,7 @@ python source\build_all.py --dr1 <DR1> --dr2 <DR2> --root <OUT> --check-menus   
   all disabled (root `<SCRATCH>\pikes_scratch_npy`, 504 s) gave the same `files`, stage, frontend and menus hashes as
   the default build, so the pin costs nothing and removes the CPU as a variable.
 - **Measured on the owner's PC:** a full build takes **500-508 s** and peaks at **about 10.5-10.8 GB** beyond the
-  start. 2026-11-28 (root `<SCRATCH>\pikes_scratch_all`, warm file cache): 500 s (extract 14,
+  start (before the gravel step; 2026-12-15 with it: 585 s, peak 13.8 GB, outputs identical to the installed ones). 2026-11-28 (root `<SCRATCH>\pikes_scratch_all`, warm file cache): 500 s (extract 14,
   base 91, stage 363, frontend 8, menus 1, check 23), peak 10.46 GB beyond the start (during base: `cache\` +
   `work\base` + pack's 4.1 GB archive + `pikes\base`), 6.1 GB left in ROOT afterwards. Outputs: stage
   `5416A103...E3C8` (objects21), frontend `BB59FF78...3CB8`, `menu\` identical to `<POC>\menu` (built from this

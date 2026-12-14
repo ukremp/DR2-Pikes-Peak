@@ -18,7 +18,7 @@ namespace PikesPeak
 
     public class ModEntry
     {
-        public string Version, PackageUrl, PackageSha256, StageSha256, FrontendSha256;
+        public string Version, PackageUrl, PackageSha256, StageSha256, FrontendSha256, GravelSha256;
         public long DiskBytes;
         public int Minutes;
     }
@@ -77,6 +77,7 @@ namespace PikesPeak
             m.Mod.PackageSha256 = Sha(mod, "package_sha256", "mod");
             m.Mod.StageSha256 = Sha(mod, "stage_sha256", "mod");
             m.Mod.FrontendSha256 = Sha(mod, "frontend_sha256", "mod");
+            m.Mod.GravelSha256 = Sha(mod, "gravel_sha256", "mod");         // the gravel road-look overlay (1.2.0)
             m.Mod.DiskBytes = Num(mod, "disk_bytes", "mod");
             m.Mod.Minutes = (int)Num(mod, "minutes", "mod");
 

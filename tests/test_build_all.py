@@ -451,6 +451,8 @@ class FakeChain:
             assert arch.is_file(), "read a deleted archive: %s" % arch
             if name == "build_data_archive.py":
                 touch(self.root / "pikes_frontend.nefs")
+            if name == "build_gravel.py":
+                touch(self.root / "pikes" / "usa__pikes_peak_gravel.nefs")
         elif name == "build_rain.py":
             arch, out = pathlib.Path(args[0]), pathlib.Path(args[1])
             assert arch.is_file(), "read a deleted archive: %s" % arch
@@ -542,14 +544,17 @@ class FlowTest(unittest.TestCase):
         # intermediates gone, outputs kept
         for gone in ("pikes/base", "pikes/grasscrowd", "pikes/resets", "pikes/trees", "work/base", "cache"):
             self.assertFalse((root / gone).exists(), gone)
-        for kept in ("pikes/" + ARCH, "pikes_frontend.nefs", "menu/replace.txt", "logs/build.log"):
+        for kept in ("pikes/" + ARCH, "pikes/usa__pikes_peak_gravel.nefs", "pikes_frontend.nefs", "menu/replace.txt",
+                     "logs/build.log"):
             self.assertTrue((root / kept).is_file(), kept)
         result = json.loads((root / "build-result.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(result), {"stage", "frontend", "menus", "files", "seconds", "peak_bytes", "versions"})
+        self.assertEqual(set(result), {"stage", "frontend", "gravel", "menus", "files", "seconds", "peak_bytes", "versions"})
         self.assertRegex(result["stage"], r"^[0-9A-F]{64}$")
         self.assertRegex(result["frontend"], r"^[0-9A-F]{64}$")
+        self.assertRegex(result["gravel"], r"^[0-9A-F]{64}$")
         self.assertEqual(set(result["menus"]), {"screens.bin", "states.bin", "flow.bin", "replace.txt"})
-        self.assertEqual(result["files"], {"stage": {"a/b.xml": "AB"}, "frontend": {"a/b.xml": "AB"}})
+        self.assertEqual(result["files"], {"stage": {"a/b.xml": "AB"}, "frontend": {"a/b.xml": "AB"},
+                                           "gravel": {"a/b.xml": "AB"}})
         self.assertIsInstance(result["seconds"], int)
         self.assertIsInstance(result["peak_bytes"], int)
         self.assertEqual(set(result["versions"]), {"python", "numpy", "pillow", "cryptography"})

@@ -67,6 +67,7 @@ STEP_NAMES = ("extract", "base", "stage", "frontend", "menus", "check")
 ARCH = "usa__pikes_peak.nefs"
 STAGE_OUT = pathlib.PurePosixPath("pikes") / ARCH
 FRONTEND_OUT = pathlib.PurePosixPath("pikes_frontend.nefs")
+GRAVEL_OUT = pathlib.PurePosixPath("pikes") / "usa__pikes_peak_gravel.nefs"   # build_gravel.py's road-look overlay
 MENU_DIR = "menu"
 MENU_FILES = ("screens.bin", "states.bin", "flow.bin", "replace.txt")
 LIVE_SYSTEM = "work/live_system/"                  # inputs.json prefix of the live menu files
@@ -488,8 +489,9 @@ class Build:
         self.progress("check", "hashes")
         if (self.root / MENU_DIR / "replace.txt").is_file():
             menus_readback(self.root)
-        result = {"stage": None, "frontend": None, "menus": {}, "files": {"stage": None, "frontend": None}}
-        for key, rel in (("stage", STAGE_OUT), ("frontend", FRONTEND_OUT)):
+        result = {"stage": None, "frontend": None, "gravel": None, "menus": {},
+                  "files": {"stage": None, "frontend": None, "gravel": None}}
+        for key, rel in (("stage", STAGE_OUT), ("frontend", FRONTEND_OUT), ("gravel", GRAVEL_OUT)):
             p = self.root / rel
             if p.is_file():
                 result[key] = sha256_file(p)
@@ -502,7 +504,7 @@ class Build:
         tmp = self.root / (RESULT + ".part")
         tmp.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         os.replace(tmp, self.root / RESULT)
-        print("  stage %s, frontend %s" % (result["stage"], result["frontend"]), flush=True)
+        print("  stage %s, frontend %s, gravel %s" % (result["stage"], result["frontend"], result["gravel"]), flush=True)
 
 
 def _fail(proto, exc):

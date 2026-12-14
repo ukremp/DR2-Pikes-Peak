@@ -212,7 +212,7 @@ def check_plugin(dll_bytes):
 
 
 def check_reference(ref):
-    for k in ("stage_sha256", "frontend_sha256"):
+    for k in ("stage_sha256", "frontend_sha256", "gravel_sha256"):
         if not SHA_RE.match(str(ref.get(k, ""))):
             raise ReleaseError("release/reference.json: %s is not a SHA-256" % k)
     exes = ref.get("dr2_exe_sha256")
@@ -242,6 +242,7 @@ def make_manifest(old, version, owner, app_version, zip_bytes, unpacked, exe_byt
             "package_sha256": sha256(zip_bytes),
             "stage_sha256": ref["stage_sha256"],
             "frontend_sha256": ref["frontend_sha256"],
+            "gravel_sha256": ref["gravel_sha256"],       # the gravel road-look overlay (installer 1.1.0 checks it)
             "disk_bytes": ref["peak_bytes"] + ref["output_bytes"] + unpacked,
             "minutes": ref["minutes"],   # a slower PC's time; the app quotes it as "up to about"
         },

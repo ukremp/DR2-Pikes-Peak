@@ -232,7 +232,13 @@ namespace PikesPeak
             r.ModVersion = "1.0.0";
             OwnedFile a = new OwnedFile(); a.Path = Poc + @"\pikes\usa__pikes_peak.nefs"; a.Sha256 = new string('A', 64); r.Files.Add(a);
             OwnedFile b = new OwnedFile(); b.Path = Poc + @"\pikes_frontend.nefs"; b.Sha256 = new string('C', 64); r.Files.Add(b);
+            m.Mod.GravelSha256 = new string('E', 64);
+            Assert.True(!ViewState.IsVerified(r, m), "same version, gravel overlay missing: unverified");
+            OwnedFile g = new OwnedFile(); g.Path = Poc + @"\pikes\usa__pikes_peak_gravel.nefs"; g.Sha256 = new string('E', 64); r.Files.Add(g);
             Assert.True(ViewState.IsVerified(r, m), "same version, same hashes");
+            g.Sha256 = new string('F', 64);
+            Assert.True(!ViewState.IsVerified(r, m), "same version, different gravel overlay: unverified");
+            g.Sha256 = new string('E', 64);
             m.Mod.Version = "1.1.0";
             m.Mod.StageSha256 = new string('D', 64);
             Assert.True(ViewState.IsVerified(r, m), "a newer release says nothing about the installed build");

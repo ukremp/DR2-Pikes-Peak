@@ -2,6 +2,7 @@ import contextlib
 import hashlib
 import io
 import json
+import re
 import pathlib
 import shutil
 import subprocess
@@ -161,6 +162,7 @@ class ManifestTests(Fixture):
         self.assertEqual(m["mod"]["package_url"], base + "pikes-peak-1.2.3.zip")
         self.assertEqual(m["mod"]["stage_sha256"], ref["stage_sha256"])
         self.assertEqual(m["mod"]["frontend_sha256"], ref["frontend_sha256"])
+        self.assertEqual(m["mod"]["gravel_sha256"], ref["gravel_sha256"])
         # minutes is a slower PC's time (the app says "up to about"), never below the accepted build's own
         self.assertEqual(m["mod"]["minutes"], ref["minutes"])
         self.assertGreaterEqual(ref["minutes"], -(-ref["seconds"] // 60))
@@ -168,7 +170,9 @@ class ManifestTests(Fixture):
             unpacked = sum(i.file_size for i in z.infolist())
         self.assertEqual(m["mod"]["disk_bytes"], ref["peak_bytes"] + ref["output_bytes"] + unpacked)
         self.assertEqual(m["python"], json.loads((self.root / "release" / "runtime.json").read_text(encoding="utf-8")))
-        self.assertEqual(m["app"], {"version": "1.0.0", "url": base + "PikesPeakInstaller.exe", "sha256": sha(self.exe)})
+        app_version = re.search(r'Version = "([^"]+)"', (self.root / "installer" / "src" / "AppInfo.cs").read_text(
+            encoding="utf-8")).group(1)
+        self.assertEqual(m["app"], {"version": app_version, "url": base + "PikesPeakInstaller.exe", "sha256": sha(self.exe)})
         self.assertEqual(m["dr2"], {"app_id": 690790, "exe_sha256": ref["dr2_exe_sha256"]})
         self.assertEqual(m["dr1"], {"app_id": 310560})
         self.assertIn(sha(self.dll), m["plugin_sha256"])
@@ -182,6 +186,15 @@ class ManifestTests(Fixture):
         code, out = self.run_release()
         self.assertNotEqual(code, 0, out)
         self.assertIn("minutes", out)
+
+    def test_reference_needs_gravel(self):
+        ref_path = self.root / "release" / "reference.json"
+        ref = json.loads(ref_path.read_text(encoding="utf-8"))
+        ref.pop("gravel_sha256", None)
+        ref_path.write_text(json.dumps(ref), encoding="utf-8")
+        code, out = self.run_release()
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("gravel_sha256", out)
 
 
 class OwnerTests(Fixture):
