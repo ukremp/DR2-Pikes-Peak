@@ -6,6 +6,9 @@ Added, each cloned from New England (location 169, routes 626/628/629/630 = slot
     (lng_pikes_peak_route_0/2/4/6 = Full Course / Sector 1/2/3, already in the language file) and lengths
   - their per-route records: grip/surface (0x4a074a17), section markers (0xf8464c38), timing (0x562df796),
     weather mix (0x29199252). Career events (0xf4122b6a) are not copied.
+  - four gravel twins of those routes, appended after them (ids +4), with surface 2 and their own region: a clone
+    of the Pikes region that no menu lists, so the Pikes stage select still shows four stages. The plugin swaps the
+    chosen tarmac route for its twin on gravel runs, which gives gravel its own bests and ghosts.
 Every other byte of the catalogue is kept; new strings are appended to the string table and all type offsets
 recomputed. The header hash field is kept. Never writes game files.
 
@@ -45,6 +48,7 @@ REGION_LAT_LON = (39, -105)        # fields 15/16 (New England 43/-77)
 REGION_KIND = 5                    # field 7: 1 rally, 2 rallycross, 5 = DirtFish; kind 5 keeps Pikes out of the
                                    # Time Trial location list (the Pikes tile opens its stage select directly)
 SURFACE_TARMAC = 3                 # route field 47: 1 snow, 2 gravel, 3 tarmac (Germany and Spain are 3)
+SURFACE_GRAVEL = 2                 # New England's own value
 # route fields 19/67: start and finish altitude (m); the stage select shows the difference. Pikes spline heights
 # offset so the Full Course starts at the real 2,862 m (it then finishes at 4,280 m; the summit is 4,302 m).
 ALT_OFFSET = 2862.0 - 65.87
@@ -100,25 +104,30 @@ def main():
     new_strings = [s for s in dict.fromkeys(new_strings) if s not in c.S]
 
     recs = {th: [(rid, m) for rid, m, p in c.records(th)[0]] for th in c.blocks}
-    # region, cloned from New England's, and its per-region records
-    regions = recs[REGION_T]
-    region_id = max(r for r, _ in regions) + 1
-    fs = fields(dict(regions)[NE_REGION])
-    setf(fs, 1, region_id)
-    setf(fs, 5, max(dict((f, v) for f, w, v in fields(m))[5] for r, m in regions) + 1)
-    for f, s in REGION_TEXT.items():
-        setf(fs, f, djb2(s))
-    setf(fs, 15, REGION_LAT_LON[0] & 0xFFFFFFFFFFFFFFFF); setf(fs, 16, REGION_LAT_LON[1] & 0xFFFFFFFFFFFFFFFF)
-    setf(fs, 7, REGION_KIND)
-    regions.append((region_id, encode(fs)))
     region_added = {}
-    for th in REGION_LINKED:
-        lst = recs[th]; nxt = max(r for r, _ in lst) + 1; added = []
-        for rid, m in list(lst):
-            fs = fields(m)
-            if dict((f, v) for f, w, v in fs).get(2) == NE_REGION:
-                setf(fs, 1, nxt); setf(fs, 2, region_id); added.append((nxt, encode(fs))); nxt += 1
-        lst.extend(added); region_added[hex(th)] = len(added)
+
+    def add_region():
+        """A region cloned from New England's, as Pikes Peak, and its per-region records. Returns its id."""
+        regions = recs[REGION_T]
+        rid = max(r for r, _ in regions) + 1
+        fs = fields(dict(regions)[NE_REGION])
+        setf(fs, 1, rid)
+        setf(fs, 5, max(dict((f, v) for f, w, v in fields(m))[5] for r, m in regions) + 1)
+        for f, s in REGION_TEXT.items():
+            setf(fs, f, djb2(s))
+        setf(fs, 15, REGION_LAT_LON[0] & 0xFFFFFFFFFFFFFFFF); setf(fs, 16, REGION_LAT_LON[1] & 0xFFFFFFFFFFFFFFFF)
+        setf(fs, 7, REGION_KIND)
+        regions.append((rid, encode(fs)))
+        for th in REGION_LINKED:
+            lst = recs[th]; nxt = max(r for r, _ in lst) + 1; added = []
+            for lid, m in list(lst):
+                fs = fields(m)
+                if dict((f, v) for f, w, v in fs).get(2) == NE_REGION:
+                    setf(fs, 1, nxt); setf(fs, 2, rid); added.append((nxt, encode(fs))); nxt += 1
+            lst.extend(added); region_added[hex(th)] = region_added.get(hex(th), 0) + len(added)
+        return rid
+
+    region_id = add_region()
     # location
     locs = recs[LOC_T]
     ne = dict(locs)[NE_LOC]
@@ -126,7 +135,8 @@ def main():
     fs = fields(ne)
     setf(fs, 1, loc_id); setf(fs, 3, djb2(LOC_NAME)); setf(fs, 9, djb2(LOC_NAME))
     locs.append((loc_id, encode(fs)))
-    report = dict(location_id=loc_id, region_id=region_id, region_records=region_added, routes={}, per_route={})
+    report = dict(location_id=loc_id, region_id=region_id, region_records=region_added, routes={}, per_route={},
+                  gravel_routes={})
     # routes
     routes = recs[ROUTE_T]
     rmap = dict(routes)
@@ -147,17 +157,28 @@ def main():
         routes.append((rid, encode(fs)))
         new_route_ids[src_id] = rid
         report["routes"][slot] = dict(id=rid, cloned_from=src_id, title=f"lng_pikes_peak_route_{dr1}", length_m=length)
-    # per-route records
+    # gravel twins: after the tarmac routes, in their own unlisted region
+    gravel_region = add_region()
+    gravel_ids = {}
+    for slot, (src_id, dr1, length) in SLOTS.items():
+        fs = fields(dict(routes)[new_route_ids[src_id]])
+        setf(fs, 1, next_route); setf(fs, 5, gravel_region); setf(fs, 47, SURFACE_GRAVEL)
+        routes.append((next_route, encode(fs)))
+        gravel_ids[src_id] = next_route
+        report["gravel_routes"][slot] = next_route; next_route += 1
+    report["gravel_region_id"] = gravel_region
+    # per-route records: the tarmac routes' first, then the gravel twins'
     for th, rf in PER_ROUTE.items():
         lst = recs[th]
         nxt = max(r for r, _ in lst) + 1
         added = []
-        for rid, m in list(lst):
-            fs = fields(m)
-            ref = dict((f, v) for f, w, v in fs).get(rf)
-            if ref in new_route_ids:
-                setf(fs, 1, nxt); setf(fs, rf, new_route_ids[ref])
-                added.append((nxt, encode(fs))); nxt += 1
+        for ids in (new_route_ids, gravel_ids):
+            for rid, m in list(lst):
+                fs = fields(m)
+                ref = dict((f, v) for f, w, v in fs).get(rf)
+                if ref in ids:
+                    setf(fs, 1, nxt); setf(fs, rf, ids[ref])
+                    added.append((nxt, encode(fs))); nxt += 1
         lst.extend(added)
         report["per_route"][hex(th)] = len(added)
     # ---- write
@@ -184,7 +205,7 @@ def main():
     for h in c.blocks:
         if not (h in (LOC_T, ROUTE_T, REGION_T) or h in PER_ROUTE or h in REGION_LINKED):
             assert d.b[d.blocks[h][0]:d.blocks[h][1]] == b[c.blocks[h][0]:c.blocks[h][1]], hex(h)
-    assert [r for r, m, p in d.records(ROUTE_T)[0]][-4:] == list(new_route_ids.values())
+    assert [r for r, m, p in d.records(ROUTE_T)[0]][-8:] == list(new_route_ids.values()) + list(gravel_ids.values())
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_bytes(out)
     report.update(new_strings=new_strings, bytes=len(out), sha256=hashlib.sha256(out).hexdigest(),

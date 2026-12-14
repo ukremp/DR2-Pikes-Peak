@@ -62,4 +62,18 @@ static int pikes_pop_overlay_first(const void *top, const void *overlay, const v
 {
     return overlay && top == overlay && expected != overlay;
 }
+
+/* The route table ends with the four tarmac Pikes routes and then their gravel twins in the same order
+ * (build_catalogue.py): a tarmac route at index i has its twin at i + 4. Any other index has none (-1); the plugin
+ * also checks that both records name the same location and route before it swaps. */
+static int pikes_gravel_twin(int index, int count)
+{
+    return count >= 8 && index >= count - 8 && index < count - 4 ? index + 4 : -1;
+}
+
+/* Region records: the stock ones, then Pikes Peak's, then (catalogues with gravel twins) the twins' unlisted one. */
+static int pikes_regions_ok(int count, int stock)
+{
+    return count == stock + 1 || count == stock + 2;
+}
 #endif

@@ -221,6 +221,25 @@ static uint64_t *find_route(const char *spec)
     return NULL;
 }
 
+/* E16: the gravel twin of a tarmac Pikes route (catalogue: four tarmac routes, then their twins with surface 2 and
+ * an unlisted region; pikes_gravel_twin). NULL, logged, when the record there is not the same location and route. */
+static uint64_t *gravel_route_of(uint64_t *tarmac)
+{
+    table_t t = find_table(ROUTE_TYPE);
+    if (!tarmac || !t.records) return NULL;
+    long long i = tarmac - t.records;
+    int j = i >= 0 && i < t.count ? pikes_gravel_twin((int)i, t.count) : -1;
+    char a[96], b[96], c[96], a2[96], b2[96], c2[96];
+    route_strings(tarmac, a, b, c, sizeof a);
+    if (j < 0) { logf("  gravel: route %s:%s (#%lld of %d) has no gravel twin", a, b, i, t.count); return NULL; }
+    route_strings(t.records + j, a2, b2, c2, sizeof a2);
+    if (strcmp(a, a2) || strcmp(b, b2) || strcmp(c, c2) || strcmp(a, "pikes_peak")) {
+        logf("  gravel: record #%d is %s:%s, not the twin of %s:%s", j, a2, b2, a, b);
+        return NULL;
+    }
+    return t.records + j;
+}
+
 /* ------------------------------------------------------------------ hooks */
 typedef char (*confirm_fn)(void *self, const char *event);
 static confirm_fn o_confirm;
@@ -513,6 +532,11 @@ static void remember_conditions(int t, int s)
 static void pikes_conditions(void *state, uint8_t *gs)
 {
     pikes_road(state);
+    if (g_gravel) {                     /* E16: gravel's own route record: gravel tyres, bests and ghosts */
+        uint64_t *twin = gravel_route_of((uint64_t *)rd64(gs + GS_TT_ROUTE));
+        if (twin) { *(uint64_t **)(gs + GS_TT_ROUTE) = twin; log_route("  gravel route (+0x320)", twin); }
+        else { InterlockedExchange(&g_gravel, 0); logf("  gravel: no gravel route record; this run is tarmac"); }
+    }
     int t = -1, s = -1;
     if (!read_screen_int(state, "pikes_time_index", &t) || !read_screen_int(state, "pikes_surface_index", &s)) {
         logf("  Pikes conditions: selectors not readable (time %d, surface %d); the stage select's own choice stays", t, s);
@@ -746,7 +770,7 @@ static int write_screen_int(void *state, const char *path, int value)
 /* Stage selector order (menu/build-report.json) -> pikes_peak route (catalogue routes 669-672). */
 #define REGION_TYPE   0x7604d91eu   /* region records (display location, sun position); a real Time Trial stores one
                                        as gs+0x98ed0: New England's is #25 ("usa"), which the Pikes routes share */
-#define REGION_COUNT_STOCK 34    /* the served catalogue appends region 47 "pikes_peak" as the last record */
+#define REGION_COUNT_STOCK 34    /* the served catalogue appends region 47 "pikes_peak", then the gravel twins' 48 */
 static const char *const PIKES_SLOTS[] = {"route_0", "route_2", "route_3", "route_4"};
 static const char *const PIKES_NAMES[] = {"Full Course", "Sector 1", "Sector 2", "Sector 3"};
 #define RVA_SET_MODE        0x327ff0   /* (mode): what the main menu calls for its tiles; Time Trial = 4 */
@@ -793,7 +817,7 @@ static void pikes_launch(int stage)
     *(uint32_t *)(gs + GS_EVENT_KIND) = 7;
     int li; uint32_t lt = bucket_of(loc, &li);
     table_t regions = find_table(REGION_TYPE);
-    if (regions.records && regions.count == REGION_COUNT_STOCK + 1) *(void **)(gs + GS_LOCATION) = regions.records + REGION_COUNT_STOCK;
+    if (regions.records && pikes_regions_ok(regions.count, REGION_COUNT_STOCK)) *(void **)(gs + GS_LOCATION) = regions.records + REGION_COUNT_STOCK;
     else if (regions.records) { logf("  region table has %d records (expected %d); using New England's region", regions.count, REGION_COUNT_STOCK + 1);
                                 *(void **)(gs + GS_LOCATION) = regions.records + 25; }
     else { logf("  region table not found; location handle left from the route"); *(void **)(gs + GS_LOCATION) = loc; }
@@ -813,7 +837,7 @@ static void pikes_prepare(void)
 {
     uint8_t *gs = ((setup_fn)(g_base + RVA_GAME_SETUP))();
     table_t regions = find_table(REGION_TYPE);
-    if (!gs || !regions.records || regions.count != REGION_COUNT_STOCK + 1) {
+    if (!gs || !regions.records || !pikes_regions_ok(regions.count, REGION_COUNT_STOCK)) {
         logf("PIKES PEAK tile: region table has %d records (expected %d); Pikes Peak not selected", regions.count,
              REGION_COUNT_STOCK + 1);
         return;
@@ -1232,7 +1256,7 @@ static void start(HMODULE self)
     g_log_ready = 1;
     g_base = (uint8_t *)GetModuleHandleA(NULL);
     (void)self;
-    logf("---- Pikes Peak plugin E16 (gravel surface and road look), game image %p", g_base);
+    logf("---- Pikes Peak plugin E17 (gravel surface, road look and route records), game image %p", g_base);
     if (!game_supported()) { logf("unsupported executable; plugin inactive (XInput still forwarded)"); return; }
     read_config();
     if (GetPrivateProfileIntA("menu", "enabled", 1, g_ini)) {

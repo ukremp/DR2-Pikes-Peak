@@ -67,6 +67,17 @@ class RedirectTest(unittest.TestCase):
                            ((5, 0, 0), "0"), ((0, 0, 0), "0")):
             self.assertEqual(self.run_h("popfirst", *args), want, args)
 
+    def test_gravel_twin(self):
+        # the catalogue ends with the four tarmac Pikes routes, then their four gravel twins (build_catalogue.py)
+        for args, want in (((179, 187), "183"), ((182, 187), "186"), ((178, 187), "-1"), ((183, 187), "-1"),
+                           ((186, 187), "-1"), ((-1, 187), "-1"), ((0, 4), "-1"), ((0, 8), "4")):
+            self.assertEqual(self.run_h("twin", *args), want, args)
+
+    def test_regions_ok(self):
+        # Pikes' region is record [stock]; the gravel twins' unlisted region, when present, [stock + 1]
+        for args, want in (((35, 34), "1"), ((36, 34), "1"), ((34, 34), "0"), ((37, 34), "0")):
+            self.assertEqual(self.run_h("regions", *args), want, args)
+
 
 if __name__ == "__main__":
     unittest.main()
