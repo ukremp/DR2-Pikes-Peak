@@ -358,7 +358,21 @@ def main(argv):
     print("manifest.json: mod %s, app %s, disk_bytes %d, minutes %d, plugins %d"
           % (mod["version"], manifest["app"]["version"], mod["disk_bytes"], mod["minutes"],
              len(manifest["plugin_sha256"])))
+    for line in next_steps(a.version, a.owner):
+        print(line)
     return 0
+
+
+def next_steps(version, owner):
+    """What to run after a release is built: the tag comes from here, never typed by hand."""
+    tag = "v" + version
+    return ["",
+            "Next (the tag comes from here; do not type it by hand):",
+            "  1. git push    (the release's commits, without manifest.json)",
+            "  2. gh release create %s dist/pikes-peak-%s.zip dist/%s --repo %s/%s --title %s"
+            % (tag, version, EXE, owner, REPO_NAME, tag),
+            "  3. python release/check_release.py",
+            "  4. commit manifest.json and git push    (the pre-push hook runs the same check)"]
 
 
 if __name__ == "__main__":

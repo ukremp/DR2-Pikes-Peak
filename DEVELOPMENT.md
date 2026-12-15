@@ -187,7 +187,14 @@ python source\build_all.py --dr1 <DR1> --dr2 <DR2> --root <OUT> --check-menus   
   `plugin\xinput9_1_0.dll`, `pikes_plugin.ini` from `release\pikes_plugin.default.ini`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`) and `dist\PikesPeakInstaller.exe`, and updates
   `manifest.json`. Any refusal writes nothing to `dist\` or the manifest.
 
-Upload both files to the GitHub release `vVERSION` first, push `manifest.json` last.
+Upload both files to the GitHub release `vVERSION` first, push `manifest.json` last. make_release prints the steps
+with the exact `gh release create vVERSION ...` command: copy it rather than typing the tag (1.2.0 was first tagged
+`v.1.2.0`, and every install and update failed with 404 until the tag was renamed). Then
+`python release\check_release.py` downloads the app and the package from the manifest's URLs and compares their
+SHA-256; it refuses URLs on another tag or on `/releases/latest/`. The manifest keeps per-tag URLs on purpose: a
+`latest` URL would switch to the new files as soon as the release is published, so the old manifest's hashes would
+fail until the new one is pushed. `.githooks\pre-push` runs the same check on any push to `main` that changes
+`manifest.json`, with the Python from `PIKES_PY` or `.githooks\python.local` like the pre-commit hook.
 
 **The installer's window (WPF).** `installer\src\Ui\`: `Theme.xaml` (palette and control styles), `MainWindow.xaml`
 (layout B of `docs\superpowers\specs\2026-12-04-installer-window-design.md`), `Dialog.xaml`; all three are embedded
